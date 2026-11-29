@@ -144,7 +144,7 @@ def build() -> schemdraw.Drawing:
     lane_y = board.rst[1] + 1.15
     drawing.add(elm.Line().at(board.pwm).right(0.7))
     drawing.add(elm.Line().toy(lane_y))
-    drawing.add(elm.Line().right(8.6))
+    drawing.add(elm.Line().right(11.3))
     text(
         drawing,
         "D5 · GPIO 14 · 50 Hz · 500–2400 µs · 3.3 V",
@@ -180,13 +180,30 @@ def build() -> schemdraw.Drawing:
     drawing.add(elm.Line().tox(sense_low[0]))
     drawing.add(elm.Ground().at((sense_low[0], rail[1])))
 
-    supply_x = servo.vcc[0] - 2.05
+    supply_x = servo.vcc[0] - 4.9
     drawing.add(elm.Ground().at((supply_x, rail[1])))
     drawing.add(elm.Dot().at((supply_x, rail[1])))
-    drawing.add(elm.SourceV().at((supply_x, rail[1])).up().label("PS1", loc="left"))
+    drawing.add(elm.SourceV().at((supply_x, rail[1])).up())
     plus = drawing.here
-    drawing.add(elm.Wire("|-").at(plus).to(servo.vcc).dot())
-    text(drawing, "external 5 V", (supply_x + 0.75, (rail[1] + plus[1]) / 2), fontsize=8, halign="left", color=MUTED)
+    text(drawing, "PS1", (supply_x - 0.3, (rail[1] + plus[1]) / 2), fontsize=9, halign="right")
+    text(drawing, "external 5 V", (supply_x - 0.3, (rail[1] + plus[1]) / 2 - 0.32), fontsize=8, halign="right", color=MUTED)
+    drawing.add(elm.Line().at(plus).toy(servo.vcc[1]))
+    drawing.add(elm.Dot())
+    drawing.add(elm.FuseIEC().right().length(1.3).label("F1  MF-R050, optional", loc="top", fontsize=7))
+    c1_x = servo.vcc[0] - 1.5
+    c2_x = c1_x - 1.1
+    drawing.add(elm.Line().tox(c2_x))
+    drawing.add(elm.Dot())
+    drawing.add(elm.Line().tox(c1_x))
+    drawing.add(elm.Dot())
+    drawing.add(elm.Line().tox(servo.vcc[0]))
+    drawing.add(elm.Dot().at(servo.vcc))
+    drawing.add(elm.Capacitor(polar=True).at((c1_x, servo.vcc[1])).down().length(1.6).label("C1  470–1000 µF, 10 V+", loc="right", fontsize=7))
+    drawing.add(elm.Line().toy(rail[1]))
+    drawing.add(elm.Dot())
+    drawing.add(elm.Capacitor().at((c2_x, servo.vcc[1])).down().length(1.05).label("C2  100 nF, optional", loc="left", fontsize=7))
+    drawing.add(elm.Line().toy(rail[1]))
+    drawing.add(elm.Dot())
 
     # micro-USB is the board's 5 V source. It is not tied to the servo.
     drawing.add(elm.Line().at(board.v5).left(2.4))
@@ -207,10 +224,10 @@ def build() -> schemdraw.Drawing:
     )
     drawing.add(elm.Line().at(usb.gnd).toy(rail[1]))
     drawing.add(elm.Line().tox(rail[0]))
-    text(drawing, "5 V from micro-USB", (board.v5[0] - 1.15, board.v5[1] + 0.55), fontsize=8, halign="right")
+    text(drawing, "USB 5 V, can feed the servo", (board.v5[0] - 1.15, board.v5[1] + 0.55), fontsize=8, halign="right")
     text(
         drawing,
-        "not tied to the servo",
+        "never in parallel with PS1",
         (board.v5[0] - 1.15, board.v5[1] + 0.22),
         fontsize=8,
         halign="right",
@@ -268,7 +285,8 @@ def build() -> schemdraw.Drawing:
         "Wired pins are the ESP8266 map in include/config.h: D5 / GPIO 14 servo, A0 photoresistor, 3V3, GND, and 5 V from USB.",
         "D3 / GPIO 0 and D4 / GPIO 2 must be high at boot. D8 / GPIO 15 must be low. They are open here. D4 also drives the onboard LED.",
         "TX / GPIO 1 and RX / GPIO 3 stay on the board, connected to the CH340. The product page names that USB-UART.",
-        "M1 is the SG90-class servo from config.h. PS1 is the external 5 V supply. Do not tie PS1 to the board 5 V pin.",
+        "M1 is the SG90-class servo. PS1 is a separate 5 V supply. The 5 V pin is USB 5 V and can feed one SG90 instead. Never tie PS1 to that pin.",
+        "C1 is 470–1000 µF, 10 V or higher, across servo 5 V and GND near M1, plus toward 5 V. C2 is an optional 100 nF ceramic. F1 is an optional Bourns MF-R050 (0.50 A hold, 1.0 A trip, 60 V).",
         "LDR1 part is not named; a GL5528-class photoresistor is assumed. R1 is 10 kΩ because config.h says so.",
         "The D1 mini divides A0 before the chip (typical 220 kΩ series, 100 kΩ to ground). Those values are not on the product page.",
         "The ESP-12F ADC is 10-bit, 0–1 V at the die. Starting threshold in the sketch is 375. No relay, optocoupler, or transistor.",
