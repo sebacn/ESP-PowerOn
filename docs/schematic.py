@@ -59,11 +59,13 @@ ESP32_SHEET = Sheet(
     pwm_note="50 Hz PWM · 500–2400 µs · 3.3 V logic",
     usb_caption="on the dev board · Serial 115200",
     notes=(
-        "Wiring taken from include/config.h and src/device.cpp. Only those connections are drawn.",
+        "Signal wiring is from include/config.h and src/device.cpp. C1, C2, and F1 are power parts from the README, not the sketch.",
         "U1   PlatformIO board esp32dev: Espressif ESP32 Dev Module, chip ESP32, 4 MB flash. That board is an ESP32-WROOM-32 class module.",
         "J1   USB socket on the dev board. It powers the board, programs it, and carries Serial at 115200. The USB-UART bridge is not named; CP2102, CH340, or similar is assumed.",
         "M1   Hobby servo. config.h says “SG90 or similar”. device.cpp: GPIO 18, 50 Hz, pulse 500–2400 µs. Wire colors in the README: signal orange or yellow, 5 V red, ground brown or black.",
-        "PS1  External 5 V supply, the one the README recommends. Share its ground with U1. The board 5 V pin can feed the servo instead; do not connect it and PS1 at the same time.",
+        "PS1  Separate 5 V supply for the servo, ground shared with U1. The board 5 V pin is USB 5 V and can feed one SG90 instead. Never tie PS1 and that pin together.",
+        "C1   470–1000 µF electrolytic, 10 V or higher, across the servo 5 V and GND, close to M1. Plus mark toward 5 V. C2 is an optional 100 nF ceramic in parallel.",
+        "F1   Optional Bourns MF-R050 (hold 0.50 A, trip 1.0 A, 60 V, radial). Any equivalent 500 mA PTC is fine.",
         "LDR1 Photoresistor aimed at the PC power LED. No part number in the firmware; a GL5528-class part is assumed. More light raises the GPIO 34 voltage.",
         "R1   10 kΩ, the value written in config.h, not a measured part. Divider: 3V3 — LDR1 — GPIO 34 — R1 — GND.",
         "GPIO 34 is input-only (ADC1 channel 6). The sketch sets a 12-bit reading and ADC_11db. No other GPIO is assigned.",
@@ -121,7 +123,7 @@ def build(sheet: Sheet = ESP32_SHEET) -> schemdraw.Drawing:
         color=MUTED,
     )
 
-    drawing.add(elm.Line().at(esp.pwm).right(7.6))
+    drawing.add(elm.Line().at(esp.pwm).right(10.5))
     text(
         drawing,
         sheet.pwm_note,
@@ -147,21 +149,39 @@ def build(sheet: Sheet = ESP32_SHEET) -> schemdraw.Drawing:
     )
 
     # SourceV().up() puts + at the top and − on the ground rail.
-    supply_x = servo.vcc[0] - 2.15
+    supply_x = servo.vcc[0] - 5.0
     drawing.add(elm.Ground().at((supply_x, rail_y)))
     drawing.add(elm.Dot().at((supply_x, rail_y)))
     drawing.add(elm.SourceV().at((supply_x, rail_y)).up())
     plus = drawing.here
-    text(drawing, "PS1", (supply_x + 0.85, (rail_y + plus[1]) / 2 + 0.18), fontsize=11, halign="left")
+    text(drawing, "PS1", (supply_x - 0.35, (rail_y + plus[1]) / 2 + 0.18), fontsize=11, halign="right")
     text(
         drawing,
         "external 5 V",
-        (supply_x + 0.85, (rail_y + plus[1]) / 2 - 0.28),
+        (supply_x - 0.35, (rail_y + plus[1]) / 2 - 0.28),
         fontsize=9,
-        halign="left",
+        halign="right",
         color=MUTED,
     )
-    drawing.add(elm.Wire("|-").at(plus).to(servo.vcc).dot())
+    # PTC in series with servo 5 V, then bulk capacitance at the servo.
+    drawing.add(elm.Line().at(plus).toy(servo.vcc[1]))
+    drawing.add(elm.Dot())
+    drawing.add(elm.FuseIEC().right().length(1.35).label("F1  MF-R050, optional", loc="top", fontsize=8))
+    # Caps hang below the 5 V lead, in the gap beside the servo, and return to the ground rail.
+    c1_x = servo.vcc[0] - 1.55
+    c2_x = c1_x - 1.15
+    drawing.add(elm.Line().tox(c2_x))
+    drawing.add(elm.Dot())
+    drawing.add(elm.Line().tox(c1_x))
+    drawing.add(elm.Dot())
+    drawing.add(elm.Line().tox(servo.vcc[0]))
+    drawing.add(elm.Dot().at(servo.vcc))
+    drawing.add(elm.Capacitor(polar=True).at((c1_x, servo.vcc[1])).down().length(1.7).label("C1  470–1000 µF, 10 V+", loc="right", fontsize=8))
+    drawing.add(elm.Line().toy(rail_y))
+    drawing.add(elm.Dot())
+    drawing.add(elm.Capacitor().at((c2_x, servo.vcc[1])).down().length(1.15).label("C2  100 nF, optional", loc="left", fontsize=8))
+    drawing.add(elm.Line().toy(rail_y))
+    drawing.add(elm.Dot())
     drawing.add(elm.Line().at(servo.gnd).toy(rail_y))
     drawing.add(elm.Dot())
     drawing.add(elm.Line().tox(supply_x))
@@ -185,14 +205,14 @@ def build(sheet: Sheet = ESP32_SHEET) -> schemdraw.Drawing:
     )
     text(
         drawing,
-        "5 V pin, from USB",
+        "USB 5 V, can feed the servo",
         (esp.v5[0] - 0.25, esp.v5[1] + 0.62),
         fontsize=9,
         halign="right",
     )
     text(
         drawing,
-        "not tied to PS1",
+        "never in parallel with PS1",
         (esp.v5[0] - 0.25, esp.v5[1] + 0.26),
         fontsize=8,
         halign="right",

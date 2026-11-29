@@ -118,10 +118,30 @@ The D1 mini drawing shows the header with each D-pin and its GPIO number, power 
 | Part | Connection |
 | --- | --- |
 | Servo signal (orange / yellow) | GPIO 18. Output, 50 Hz, pulse 500–2400 µs, 3.3 V logic |
-| Servo power (red) | External 5 V. Share ground with the ESP32. The dev-board 5 V pin is the alternative; do not connect both |
+| Servo power (red) | 5 V from the board 5 V pin (USB 5 V) or from a separate 5 V supply. Share ground. Never connect both 5 V sources |
 | Servo ground (brown / black) | GND |
+| C1 | 470–1000 µF electrolytic, 10 V or higher, across servo 5 V and GND, close to the servo. Positive lead to 5 V |
+| C2 | 100 nF ceramic in parallel with C1. Optional |
+| F1 | 500 mA resettable PTC in series with the servo 5 V wire. Optional |
 | Photoresistor divider | 3V3 — photoresistor — GPIO 34 — 10 kΩ — GND, aimed at the power LED |
 | USB | Dev-board USB port: 5 V for the board, programming, and Serial at 115200 |
+
+The board 5 V pin is USB 5 V. One SG90 on that pin is fine when the USB supply can deliver at least 1 A. An SG90 draws about 100–250 mA while it moves and up to about 650 mA stalled. Those spikes can pull the 5 V rail down and reset the ESP, especially during a Wi-Fi transmission. If the board resets when the arm moves, power the servo from a separate 5 V supply and share ground with the module. Do not connect that supply and the board 5 V pin at the same time: the two sources fight, and the external supply can backfeed the USB port.
+
+C1, C2, and F1 are not in the firmware. They are the power parts drawn on both schematics. C1 is the bulk capacitor. C2 and F1 are optional.
+
+Choose the PTC hold current around the servo’s moving current, and keep the trip current under what the USB port should be asked to supply. One SG90 moves at about 100–250 mA, so a 500 mA hold part stays closed in normal use. It trips near 1 A, which is under a 1 A USB budget for a short or a hard stall, and still above ordinary motion. A stall near 650 mA can sag 5 V without reaching that trip point. C1, or a separate 5 V supply, is what stops that sag from resetting the module.
+
+These four parts match that 500 mA hold / about 1 A trip / at least 6 V rating. Links were checked against the live pages.
+
+| Model | Hold | Trip | Max voltage | Package | Buy |
+| --- | --- | --- | --- | --- | --- |
+| Bourns MF-R050 | 0.50 A | 1.0 A | 60 V | Radial, 5.1 mm pitch | [TME](https://www.tme.eu/pl/details/mf-r050/bezpieczniki-polimerowe-tht/bourns/) |
+| Littelfuse RXEF050 (RF2567-000) | 0.50 A | 1.0 A | 72 V | Radial, 5 mm pitch | [TME](https://www.tme.eu/pl/details/rxef050/bezpieczniki-polimerowe-tht/littelfuse/rf2567-000/) |
+| Bourns MF-MSMF050-2 | 0.50 A | 1.0 A | 15 V | SMD 1812 | [TME](https://www.tme.eu/pl/details/mf-msmf050-2/bezpieczniki-polimerowe-smd/bourns/) |
+| RXEF050 / XF050 class | 0.50 A | 1 A class | 72 V | Radial, 5 mm pitch | [AliExpress](https://www.aliexpress.com/w/wholesale-RXEF050.html) |
+
+The drawing uses MF-R050 because it is a through-hole part in stock at TME in single pieces. RXEF050 is the same idea at 72 V; the taped Littelfuse order code RXEF050-2 is the same ratings and is stocked at [Sławmir](https://slawmir.com.pl/rxef050-2-p-3872446.html). A no-name radial equivalent, RA050-60 (0.50 A hold, 1.0 A trip, 60 V), is sold in packs of five at [Kamami](https://kamami.pl/bezpieczniki-i-filtry/1188011-ra050-60-5-szt-bezpiecznik-polimerowy-5-szt-5902186304345.html). The AliExpress search lists lots explicitly titled RXEF050 / XF050, 72 V, 0.5 A, 5 mm pitch. Allegro offer pages did not return a stable product page from here, so there is no Allegro link.
 
 GPIO 34 is ADC1 channel 6, and it is input-only. The sketch reads it at 12 bits with 11 dB attenuation. ADC2 pins stop working while Wi-Fi is on, so keep the photoresistor on ADC1 (GPIO 32–39 on the classic ESP32).
 
@@ -191,9 +211,13 @@ Pins, from `include/config.h` when `ESP8266` is set. GPIO 0 (D3), GPIO 2 (D4), a
 | Part | Connection |
 | --- | --- |
 | Servo signal | GPIO 14, labeled D5. 50 Hz, 500–2400 µs, 3.3 V logic |
-| Servo power | External 5 V, ground shared with the D1 mini. The board 5 V pin is the alternative; do not connect both |
+| Servo power | 5 V from the board 5 V pin (micro-USB 5 V) or from a separate 5 V supply. Share ground. Never connect both 5 V sources |
+| Servo bulk capacitor | C1, 470–1000 µF, 10 V or higher, across servo 5 V and GND near the servo. Positive to 5 V. Optional 100 nF ceramic (C2) in parallel |
+| Servo fuse | F1, optional 500 mA resettable PTC in series with the servo 5 V wire |
 | Photoresistor | 3V3 — LDR — A0 — 10 kΩ — GND |
-| USB | micro-USB, CH340, Serial at 115200 |
+| USB | micro-USB, CH340, Serial at 115200. This is where the board 5 V pin gets its 5 V |
+
+The same servo-current tradeoff applies here. The D1 mini 5 V pin is the micro-USB 5 V rail. One SG90 is fine from a USB supply of at least 1 A. Moving current is about 100–250 mA and a stall can reach about 650 mA, enough to sag 5 V and reset the module during Wi-Fi transmit. If that happens, use a separate 5 V supply for the servo and share ground. Never tie that supply to the board 5 V pin. F1 on the sheet is a Bourns MF-R050. The other 500 mA PTC options, and where to buy them, are in the hardware section above.
 
 A0 is the only ADC. The ESP-12F pin is 10-bit and 0–1 V. A D1 mini puts a divider in front of it; the usual values are 220 kΩ from the header to the ADC and 100 kΩ to ground. The product page does not print those resistors, so treat them as the standard module values and calibrate. The starting threshold is 375, which is the ESP32 value 1500 scaled from 12 bits to 10 bits.
 
