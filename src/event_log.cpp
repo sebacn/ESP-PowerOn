@@ -2,8 +2,8 @@
 
 #include <Arduino.h>
 #include <LittleFS.h>
-#include <freertos/FreeRTOS.h>
-#include <freertos/semphr.h>
+
+#include "lock.h"
 
 #include <cstdio>
 #include <cstring>
@@ -19,7 +19,7 @@ struct Event {
   char message[48];
 };
 
-SemaphoreHandle_t mutex = nullptr;
+Lock mutex = {};
 Event events[kEventLogCapacity];
 size_t head = 0;
 size_t count = 0;
@@ -48,7 +48,7 @@ void persistLocked() {
 }  // namespace
 
 void eventLogBegin() {
-  mutex = xSemaphoreCreateMutex();
+  lockCreate(&mutex);
   if (!storageReady()) {
     return;
   }
@@ -65,7 +65,7 @@ void eventLogBegin() {
     return;
   }
 
-  xSemaphoreTake(mutex, portMAX_DELAY);
+  lockTake(&mutex);
   unsigned start = 0;
   while (start < text.length()) {
     int end = text.indexOf('\n', start);
@@ -93,7 +93,7 @@ void eventLogBegin() {
       ++count;
     }
   }
-  xSemaphoreGive(mutex);
+  lockGive(&mutex);
 }
 
 void eventLogAdd(const char* message) {
@@ -111,21 +111,21 @@ void eventLogAdd(const char* message) {
   entry.uptimeSec = millis() / 1000;
   std::strncpy(entry.message, message, sizeof(entry.message) - 1);
 
-  xSemaphoreTake(mutex, portMAX_DELAY);
+  lockTake(&mutex);
   events[head] = entry;
   head = (head + 1) % kEventLogCapacity;
   if (count < kEventLogCapacity) {
     ++count;
   }
   persistLocked();
-  xSemaphoreGive(mutex);
+  lockGive(&mutex);
 }
 
 size_t eventLogCopy(EventView* out, size_t maxOut) {
   if (!out || maxOut == 0) {
     return 0;
   }
-  xSemaphoreTake(mutex, portMAX_DELAY);
+  lockTake(&mutex);
   const size_t copyCount = count < maxOut ? count : maxOut;
   for (size_t i = 0; i < copyCount; ++i) {
     const size_t index = (head + kEventLogCapacity - 1 - i) % kEventLogCapacity;
@@ -134,6 +134,6 @@ size_t eventLogCopy(EventView* out, size_t maxOut) {
     std::strncpy(out[i].message, events[index].message, sizeof(out[i].message) - 1);
     out[i].message[sizeof(out[i].message) - 1] = '\0';
   }
-  xSemaphoreGive(mutex);
+  lockGive(&mutex);
   return copyCount;
 }

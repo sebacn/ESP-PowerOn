@@ -1,7 +1,12 @@
 #include "web_ui.h"
 
+#if defined(ESP8266)
+#include <ESP8266WebServer.h>
+#include <ESP8266WiFi.h>
+#else
 #include <WebServer.h>
 #include <WiFi.h>
+#endif
 
 #include <cctype>
 #include <cstdio>
@@ -19,7 +24,11 @@
 
 namespace {
 
+#if defined(ESP8266)
+ESP8266WebServer server(80);
+#else
 WebServer server(80);
+#endif
 bool sslActive = false;
 bool sslFailed = false;
 bool certsUpdated = false;
@@ -652,4 +661,7 @@ void webBegin() {
   startRoutes(false);
 }
 
-void webLoop() { server.handleClient(); }
+void webLoop() {
+  server.handleClient();
+  httpsLoop();
+}

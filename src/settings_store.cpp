@@ -1,18 +1,65 @@
 #include "settings_store.h"
 
+#if !defined(ESP8266)
 #include <Preferences.h>
-#include <freertos/FreeRTOS.h>
-#include <freertos/semphr.h>
+#endif
 
+#include <cstdlib>
 #include <cstring>
 
 #include "config.h"
+#include "lock.h"
+#include "storage.h"
 
 namespace {
 
-SemaphoreHandle_t mutex = nullptr;
+Lock mutex = {};
 Settings current = {};
+#if !defined(ESP8266)
 Preferences preferences;
+#endif
+
+#if defined(ESP8266)
+// The ESP8266 Arduino core has no Preferences/NVS. The same fields are stored
+// as one blob on LittleFS. The D1 mini filesystem is the region in
+// eagle.flash.4m1m.ld.
+constexpr uint32_t kSettingsMagic = 0x314E4F50;
+constexpr uint16_t kSettingsVersion = 1;
+constexpr char kSettingsPath[] = "/settings.bin";
+
+struct StoredSettings {
+  uint32_t magic;
+  uint16_t version;
+  uint16_t bytes;
+  Settings body;
+};
+
+void loadFromFile() {
+  uint8_t* data = nullptr;
+  size_t size = 0;
+  if (!storageRead(kSettingsPath, &data, &size)) {
+    return;
+  }
+  if (size >= sizeof(StoredSettings) + 1) {
+    StoredSettings stored = {};
+    std::memcpy(&stored, data, sizeof(stored));
+    if (stored.magic == kSettingsMagic && stored.version == kSettingsVersion &&
+        stored.bytes == sizeof(Settings)) {
+      current = stored.body;
+    }
+  }
+  free(data);
+}
+
+void saveToFile(const Settings& stored) {
+  StoredSettings blob = {};
+  blob.magic = kSettingsMagic;
+  blob.version = kSettingsVersion;
+  blob.bytes = sizeof(Settings);
+  blob.body = stored;
+  storageWrite(kSettingsPath, reinterpret_cast<const uint8_t*>(&blob), sizeof(blob));
+}
+#endif
 
 void copyDefaultStrings() {
   std::strncpy(current.wifiSsid, WIFI_SSID, sizeof(current.wifiSsid) - 1);
@@ -26,6 +73,7 @@ void copyDefaultStrings() {
   std::strncpy(current.mqttPassword, MQTT_PASSWORD, sizeof(current.mqttPassword) - 1);
 }
 
+#if !defined(ESP8266)
 void loadString(const char* key, char* dest, size_t destLen) {
   if (!preferences.isKey(key)) {
     return;
@@ -33,17 +81,21 @@ void loadString(const char* key, char* dest, size_t destLen) {
   preferences.getString(key, dest, destLen);
   dest[destLen - 1] = '\0';
 }
+#endif
 
 }  // namespace
 
 void settingsBegin() {
-  mutex = xSemaphoreCreateMutex();
+  lockCreate(&mutex);
   current.restAngle = kDefaultRestAngle;
   current.pushAngle = kDefaultPushAngle;
   current.pushSeconds = kDefaultPushSeconds;
   current.sslEnabled = false;
   copyDefaultStrings();
 
+#if defined(ESP8266)
+  loadFromFile();
+#else
   if (!preferences.begin("poweron", false)) {
     return;
   }
@@ -61,21 +113,25 @@ void settingsBegin() {
   loadString("mqtt_user", current.mqttUser, sizeof(current.mqttUser));
   loadString("mqtt_pass", current.mqttPassword, sizeof(current.mqttPassword));
   preferences.end();
+#endif
 }
 
 Settings settingsCopy() {
-  xSemaphoreTake(mutex, portMAX_DELAY);
+  lockTake(&mutex);
   Settings copy = current;
-  xSemaphoreGive(mutex);
+  lockGive(&mutex);
   return copy;
 }
 
 void settingsSave(const Settings& next) {
-  xSemaphoreTake(mutex, portMAX_DELAY);
+  lockTake(&mutex);
   current = next;
   Settings stored = current;
-  xSemaphoreGive(mutex);
+  lockGive(&mutex);
 
+#if defined(ESP8266)
+  saveToFile(stored);
+#else
   if (!preferences.begin("poweron", false)) {
     return;
   }
@@ -93,4 +149,5 @@ void settingsSave(const Settings& next) {
   preferences.putString("mqtt_user", stored.mqttUser);
   preferences.putString("mqtt_pass", stored.mqttPassword);
   preferences.end();
+#endif
 }

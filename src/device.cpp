@@ -1,10 +1,16 @@
 #include "device.h"
 
+#if defined(ESP8266)
+#include <ESP8266WiFi.h>
+#include <ESP8266mDNS.h>
+#include <Servo.h>
+#else
 #include <ESP32Servo.h>
 #include <ESPmDNS.h>
 #include <WiFi.h>
-#include <freertos/FreeRTOS.h>
-#include <freertos/semphr.h>
+#endif
+
+#include "lock.h"
 
 #include <cstdio>
 #include <ctime>
@@ -18,7 +24,7 @@
 namespace {
 
 Servo powerServo;
-SemaphoreHandle_t mutex = nullptr;
+Lock mutex = {};
 DeviceSnapshot snapshot = {};
 
 bool pushQueued = false;
@@ -63,10 +69,10 @@ void refreshNetwork(DeviceSnapshot& next) {
 
 void publishState() {
   DeviceSnapshot next = {};
-  xSemaphoreTake(mutex, portMAX_DELAY);
+  lockTake(&mutex);
   next = snapshot;
   const bool isHolding = holding;
-  xSemaphoreGive(mutex);
+  lockGive(&mutex);
 
   refreshClock(next);
   next.holding = isHolding;
@@ -76,10 +82,10 @@ void publishState() {
     lastNetworkMs = millis();
   }
 
-  xSemaphoreTake(mutex, portMAX_DELAY);
+  lockTake(&mutex);
   next.adc = snapshot.adc;
   publishLocked(next);
-  xSemaphoreGive(mutex);
+  lockGive(&mutex);
 }
 
 void moveServo(int angle) { powerServo.write(angle); }
@@ -98,10 +104,10 @@ void releaseButton() {
   const Settings settings = settingsCopy();
   moveServo(settings.restAngle);
   eventLogAdd("Power button released");
-  xSemaphoreTake(mutex, portMAX_DELAY);
+  lockTake(&mutex);
   holding = false;
   autoRelease = false;
-  xSemaphoreGive(mutex);
+  lockGive(&mutex);
 }
 
 bool connectStation(const Settings& settings) {
@@ -109,7 +115,11 @@ bool connectStation(const Settings& settings) {
     return false;
   }
   WiFi.mode(WIFI_STA);
+#if defined(ESP8266)
+  WiFi.hostname("esp-poweron");
+#else
   WiFi.setHostname("esp-poweron");
+#endif
   WiFi.begin(settings.wifiSsid, settings.wifiPassword);
   Serial.printf("Connecting to %s", settings.wifiSsid);
   const uint32_t started = millis();
@@ -153,15 +163,21 @@ bool deviceFormatTime(time_t epoch, char* out, size_t outLen) {
 }
 
 void deviceBegin() {
-  mutex = xSemaphoreCreateMutex();
+  lockCreate(&mutex);
   setenv("TZ", kTimeZone, 1);
   tzset();
 
+#if defined(ESP8266)
+  // The ESP-12F ADC is 10-bit. The D1 mini's A0 divider is on the module.
+#else
   analogReadResolution(12);
   analogSetPinAttenuation(kPhotoresistorPin, ADC_11db);
+#endif
 
+#if !defined(ESP8266)
   ESP32PWM::allocateTimer(0);
   powerServo.setPeriodHertz(50);
+#endif
   powerServo.attach(kServoPin, kServoMinPulseUs, kServoMaxPulseUs);
   moveServo(settingsCopy().restAngle);
 
@@ -182,7 +198,7 @@ void deviceLoop() {
 
   bool doPush = false;
   bool doRest = false;
-  xSemaphoreTake(mutex, portMAX_DELAY);
+  lockTake(&mutex);
   if (pushQueued && !holding) {
     pushQueued = false;
     holding = true;
@@ -191,7 +207,7 @@ void deviceLoop() {
     restQueued = false;
     doRest = true;
   }
-  xSemaphoreGive(mutex);
+  lockGive(&mutex);
 
   if (doPush) {
     startPush();
@@ -218,9 +234,9 @@ void deviceLoop() {
       ledStable = ledCandidate;
       eventLogAdd(ledStable == 1 ? "Power LED on" : "Power LED off");
     }
-    xSemaphoreTake(mutex, portMAX_DELAY);
+    lockTake(&mutex);
     snapshot.adc = adc;
-    xSemaphoreGive(mutex);
+    lockGive(&mutex);
   }
 
   publishState();
@@ -228,33 +244,33 @@ void deviceLoop() {
 }
 
 DeviceSnapshot deviceSnapshot() {
-  xSemaphoreTake(mutex, portMAX_DELAY);
+  lockTake(&mutex);
   DeviceSnapshot copy = snapshot;
-  xSemaphoreGive(mutex);
+  lockGive(&mutex);
   return copy;
 }
 
 bool deviceRequestPush() {
-  xSemaphoreTake(mutex, portMAX_DELAY);
+  lockTake(&mutex);
   const bool busy = holding || pushQueued;
   if (!busy) {
     pushQueued = true;
   }
-  xSemaphoreGive(mutex);
+  lockGive(&mutex);
   return !busy;
 }
 
 void deviceRequestRest() {
-  xSemaphoreTake(mutex, portMAX_DELAY);
+  lockTake(&mutex);
   restQueued = true;
-  xSemaphoreGive(mutex);
+  lockGive(&mutex);
 }
 
 void deviceRequestRestart() {
-  xSemaphoreTake(mutex, portMAX_DELAY);
+  lockTake(&mutex);
   if (!restartArmed) {
     restartArmed = true;
     restartAtMs = millis() + 800;
   }
-  xSemaphoreGive(mutex);
+  lockGive(&mutex);
 }
