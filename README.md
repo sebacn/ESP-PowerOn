@@ -107,11 +107,13 @@ Wi-Fi is the ESP32's own radio. The sketch does not use an external radio, a rel
 
 ## Hardware
 
-The wiring diagram is [docs/schematic.pdf](docs/schematic.pdf) (source: [docs/schematic.py](docs/schematic.py)). Solid lines on the sheet are wires. The dashed orange horn and the dashed PC-case box are not electrical: the servo presses the case button, and the photoresistor only sees the power LED.
+The ESP32 wiring diagram is [docs/schematic.pdf](docs/schematic.pdf) (source: [docs/schematic.py](docs/schematic.py)). The WeMos D1 mini sheet is [docs/schematic-d1mini.pdf](docs/schematic-d1mini.pdf) (source: [docs/schematic_d1mini.py](docs/schematic_d1mini.py)). Solid lines are wires. The dashed orange horn and the dashed PC-case box are not electrical: the servo presses the case button, and the photoresistor only sees the power LED.
 
-[![ESP-PowerOn schematic](docs/schematic.png)](docs/schematic.pdf)
+[![ESP32 Dev Module schematic](docs/schematic.png)](docs/schematic.pdf)
 
-Regenerate it with `python3 -m pip install -r docs/requirements.txt` and `python3 docs/schematic.py`.
+[![WeMos D1 mini schematic](docs/schematic-d1mini.png)](docs/schematic-d1mini.pdf)
+
+The D1 mini drawing shows the header with each D-pin and its GPIO number, power from the micro-USB 5 V pin, and the same servo and photoresistor circuit. Regenerate both with `python3 -m pip install -r docs/requirements.txt` and `python3 docs/schematic.py`. The D1 mini sheet alone is `python3 docs/schematic_d1mini.py`.
 
 | Part | Connection |
 | --- | --- |
@@ -195,9 +197,7 @@ Pins, from `include/config.h` when `ESP8266` is set. GPIO 0 (D3), GPIO 2 (D4), a
 
 A0 is the only ADC. The ESP-12F pin is 10-bit and 0–1 V. A D1 mini puts a divider in front of it; the usual values are 220 kΩ from the header to the ADC and 100 kΩ to ground. The product page does not print those resistors, so treat them as the standard module values and calibrate. The starting threshold is 375, which is the ESP32 value 1500 scaled from 12 bits to 10 bits.
 
-The D1 mini sheet is [docs/schematic-d1-mini.pdf](docs/schematic-d1-mini.pdf).
-
-[![D1 mini schematic](docs/schematic-d1-mini.png)](docs/schematic-d1-mini.pdf)
+The D1 mini sheet is [docs/schematic-d1mini.pdf](docs/schematic-d1mini.pdf), linked beside the ESP32 schematic above.
 
 MQTT over WSS on this board cannot load the ESP32 CA bundle. The socket is checked against the ISRG Root X1 and X2 certificates and the Google Trust Services roots R1–R4, which cover typical Cloudflare edge certificates. A private CA will not verify. HTTPS uses BearSSL with the certificate uploaded on the settings page.
 
@@ -213,9 +213,10 @@ MQTT over WSS on this board cannot load the ESP32 CA bundle. The socket is check
 | `src/https_server.cpp` | HTTPS server used when SSL is enabled |
 | `include/config.h` | Pins, default angles, LED threshold, timezone |
 | `include/secrets.h` | Optional first-boot Wi-Fi and login (not committed; see `secrets.h.example`) |
-| `docs/schematic.py` | Schematic source. `python3 docs/schematic.py` rewrites both PDFs and PNGs |
+| `docs/schematic.py` | ESP32 schematic source. Also regenerates the D1 mini sheet |
 | `docs/schematic.pdf` | ESP32 Dev Module wiring |
-| `docs/schematic-d1-mini.pdf` | D1 mini wiring |
+| `docs/schematic_d1mini.py` | D1 mini schematic source |
+| `docs/schematic-d1mini.pdf` | D1 mini wiring: D-pins, GPIO numbers, micro-USB power |
 | `lib/` | Local libraries, if you add any |
 | `test/` | PlatformIO tests, if you add any |
 

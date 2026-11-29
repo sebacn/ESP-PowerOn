@@ -9,7 +9,8 @@ Regenerate from the repository root, or from anywhere:
     python3 -m pip install -r docs/requirements.txt
     python3 docs/schematic.py
 
-Writes docs/schematic.pdf and docs/schematic-d1-mini.pdf, plus a PNG of each, beside this file.
+Writes docs/schematic.pdf and docs/schematic.png.
+The D1 mini sheet is drawn by docs/schematic_d1mini.py; this script calls it too.
 """
 
 from __future__ import annotations
@@ -28,8 +29,6 @@ import schemdraw.elements as elm
 HERE = Path(__file__).resolve().parent
 PDF_PATH = HERE / "schematic.pdf"
 PNG_PATH = HERE / "schematic.png"
-D1_PDF_PATH = HERE / "schematic-d1-mini.pdf"
-D1_PNG_PATH = HERE / "schematic-d1-mini.png"
 
 # Dashed orange strokes are light and the servo horn, not copper.
 NONELECTRICAL = "#c2410c"
@@ -71,27 +70,6 @@ ESP32_SHEET = Sheet(
         "Not in this circuit: relay, optocoupler, transistor, series resistor on the servo signal, user button, or any sensor besides LDR1.",
     ),
 )
-
-D1_SHEET = Sheet(
-    chip="U1\nD1 mini\nESP-12F",
-    pwm_pin="GPIO14",
-    adc_pin="A0",
-    adc_note="A0 · 10-bit",
-    pwm_note="D5 · 50 Hz PWM · 500–2400 µs · 3.3 V",
-    usb_caption="micro-USB · CH340 · Serial 115200",
-    notes=(
-        "D1 mini variant. Wiring from include/config.h under ESP8266. Solid lines are wires. Dashed orange lines are not.",
-        "U1   PlatformIO board d1_mini. ESP8266 in an ESP-12F, 4 MB flash, 80 MHz. Product: WeMos D1 mini with micro-USB.",
-        "J1   micro-USB. The seller names the USB-UART as CH340. It powers the board, programs it, and carries Serial at 115200.",
-        "M1   Same SG90-class servo. Signal is GPIO 14 (D5), not a boot strap. GPIO 0 (D3), GPIO 2 (D4), and GPIO 15 (D8) are left unused.",
-        "PS1  External 5 V, ground shared with U1. The board 5 V pin is the alternative; do not tie it to PS1.",
-        "LDR1 Same photoresistor, aimed at the PC power LED. A GL5528-class part is assumed. The node goes to the A0 header.",
-        "R1   10 kΩ at the header, the value written in config.h. The D1 mini then divides A0 again before the chip.",
-        "Onboard divider: typical D1 mini is 220 kΩ from A0 to the ADC and 100 kΩ to ground. The product page does not print those values.",
-        "The chip ADC is 10-bit, 0–1 V. The sketch’s starting threshold is 375. Calibrate it. No relay, optocoupler, or transistor is used.",
-    ),
-)
-
 
 def build(sheet: Sheet = ESP32_SHEET) -> schemdraw.Drawing:
     drawing = schemdraw.Drawing(unit=2.15, fontsize=11, lw=1.55)
@@ -312,7 +290,9 @@ def save_sheet(sheet: Sheet, pdf_path: Path, png_path: Path) -> None:
 
 def main() -> None:
     save_sheet(ESP32_SHEET, PDF_PATH, PNG_PATH)
-    save_sheet(D1_SHEET, D1_PDF_PATH, D1_PNG_PATH)
+    from schematic_d1mini import main as d1_main
+
+    d1_main()
 
 
 if __name__ == "__main__":
