@@ -2,7 +2,12 @@
 
 #include <Arduino.h>
 #include <WebSocketsClient.h>
+#if defined(ESP8266)
+#include <ESP8266WiFi.h>
+#include "ca_roots_esp8266.h"
+#else
 #include <WiFi.h>
+#endif
 
 #include <cctype>
 #include <cstdio>
@@ -13,7 +18,9 @@
 #include "event_log.h"
 #include "settings_store.h"
 
+#if !defined(ESP8266)
 extern "C" const uint8_t rootca_crt_bundle_start[] asm("_binary_x509_crt_bundle_start");
+#endif
 
 namespace {
 
@@ -123,15 +130,19 @@ bool publish(const char* topic, const char* payload, bool retain) {
 }
 
 void publishDiscovery() {
-  static const char powerConfig[] =
-      "{\"name\":\"PC power\",\"uniq_id\":\"esp-poweron-power\",\"stat_t\":\"esp-poweron/power\","
-      "\"pl_on\":\"ON\",\"pl_off\":\"OFF\",\"avty_t\":\"esp-poweron/availability\","
-      "\"pl_avail\":\"online\",\"pl_not_avail\":\"offline\","
-      "\"dev\":{\"ids\":[\"esp-poweron\"],\"name\":\"ESP-PowerOn\",\"mdl\":\"ESP32\",\"mf\":\"ESP-PowerOn\"}}";
-  static const char buttonConfig[] =
-      "{\"name\":\"Enable PC\",\"uniq_id\":\"esp-poweron-enable\",\"cmd_t\":\"esp-poweron/button\","
-      "\"pl_prs\":\"PRESS\",\"avty_t\":\"esp-poweron/availability\","
-      "\"dev\":{\"ids\":[\"esp-poweron\"],\"name\":\"ESP-PowerOn\",\"mdl\":\"ESP32\",\"mf\":\"ESP-PowerOn\"}}";
+  char powerConfig[480];
+  char buttonConfig[400];
+  std::snprintf(powerConfig, sizeof(powerConfig),
+                "{\"name\":\"PC power\",\"uniq_id\":\"esp-poweron-power\",\"stat_t\":\"esp-poweron/power\","
+                "\"pl_on\":\"ON\",\"pl_off\":\"OFF\",\"avty_t\":\"esp-poweron/availability\","
+                "\"pl_avail\":\"online\",\"pl_not_avail\":\"offline\","
+                "\"dev\":{\"ids\":[\"esp-poweron\"],\"name\":\"ESP-PowerOn\",\"mdl\":\"%s\",\"mf\":\"ESP-PowerOn\"}}",
+                kDeviceModel);
+  std::snprintf(buttonConfig, sizeof(buttonConfig),
+                "{\"name\":\"Enable PC\",\"uniq_id\":\"esp-poweron-enable\",\"cmd_t\":\"esp-poweron/button\","
+                "\"pl_prs\":\"PRESS\",\"avty_t\":\"esp-poweron/availability\","
+                "\"dev\":{\"ids\":[\"esp-poweron\"],\"name\":\"ESP-PowerOn\",\"mdl\":\"%s\",\"mf\":\"ESP-PowerOn\"}}",
+                kDeviceModel);
   publish("homeassistant/binary_sensor/esp_poweron_power/config", powerConfig, true);
   publish("homeassistant/button/esp_poweron_enable/config", buttonConfig, true);
 }
@@ -348,7 +359,14 @@ void startClient(const char* host, const char* path, const Settings& settings) {
   mqttReady = false;
   connackSeen = false;
   buildHeaders(settings);
+#if defined(ESP8266)
+  // BearSSL cannot hold the ESP32 CA bundle. One static list is parsed from
+  // flash and reused; beginSslWithCA stores the pointer.
+  static BearSSL::X509List caRoots(kEsp8266CaRoots);
+  webSocket.beginSslWithCA(host, kMqttWebSocketPort, path, &caRoots, "mqtt");
+#else
   webSocket.beginSslWithBundle(host, kMqttWebSocketPort, path, rootca_crt_bundle_start, "mqtt");
+#endif
   webSocket.onEvent(webSocketEvent);
   webSocket.setReconnectInterval(10000);
   remember(host, path, settings);

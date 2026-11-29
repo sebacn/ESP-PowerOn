@@ -151,12 +151,55 @@ pio device monitor
 
 ```
 RAM:   [==        ]  17.1% (used 56056 bytes from 327680 bytes)
-Flash: [======    ]  60.9% (used 1196645 bytes from 1966080 bytes)
+Flash: [======    ]  60.9% (used 1196889 bytes from 1966080 bytes)
 ```
 
-RAM is the static and global data: 56,056 bytes of 327,680 (17.1%). That 327,680-byte total is the DRAM region PlatformIO reports for this board. Flash is the application partition, `app0` in `min_spiffs.csv`: 1,196,645 bytes of 1,966,080 (60.9%), not the 4 MB chip.
+RAM is the static and global data: 56,056 bytes of 327,680 (17.1%). That 327,680-byte total is the DRAM region PlatformIO reports for this board. Flash is the application partition, `app0` in `min_spiffs.csv`: 1,196,889 bytes of 1,966,080 (60.9%), not the 4 MB chip.
 
-The default board is `esp32dev` (classic ESP32). Change `board` in `platformio.ini` if you use another module. GitHub Actions runs the same `pio run -e esp32dev` build on pull requests and on pushes to `main`.
+Build the D1 mini with `pio run -e d1_mini`. GitHub Actions runs `pio run -e esp32dev -e d1_mini` on pull requests and on pushes to `main`.
+
+## WeMos D1 mini
+
+The `d1_mini` environment is the board in [this ESP-12F module](https://sklep.msalamon.pl/produkt/esp8266-wemos-d1-mini-esp-12f/): ESP8266, ESP-12F, 4 MB flash, micro-USB, CH340 USB-UART. PlatformIO board id `d1_mini` (WeMos D1 R2 and mini). The core clock in that board definition is 80 MHz, and the flash is 40 MHz DIO.
+
+| | |
+| --- | --- |
+| Chip | ESP8266 (Tensilica L106), 80 MHz |
+| Module | ESP-12F on a D1 mini board |
+| Flash | 4 MB |
+| Linker script | `eagle.flash.4m1m.ld` |
+| Framework | Arduino-ESP8266 3.1.2, PlatformIO `espressif8266` 4.2.1 |
+| Servo library | The core `Servo` library. ESP32Servo is only on `esp32dev` |
+
+`eagle.flash.4m1m.ld` gives the sketch a slot of 1,044,464 bytes, then about 2.1 MB of empty flash, then a filesystem of 1,024,000 bytes. LittleFS uses that filesystem. OTA writes the new image into the empty region, which stays larger than the sketch slot, so a second image fits whenever the sketch links.
+
+`pio run -e d1_mini` reported:
+
+```
+RAM:   [=====     ]  50.5% (used 41408 bytes from 81920 bytes)
+Flash: [=====     ]  52.9% (used 552643 bytes from 1044464 bytes)
+```
+
+Flash is 552,643 of 1,044,464 bytes (52.9%). That total is the sketch slot, not the 4 MB chip. The image is about 553 KB, and the free gap before the filesystem is about 2.6 MB, so the OTA copy has room to spare.
+
+RAM is 41,408 of 81,920 bytes (50.5%). That 81,920-byte total is the DRAM region. About 40 KB is left for stack, Wi-Fi, and TLS. That leftover is the tight part: BearSSL on this port uses 4096-byte receive and 1024-byte transmit buffers so a handshake can allocate next to Wi-Fi. Opening HTTPS and MQTT-over-WSS at the same time can run out of a contiguous block even though the static figure fits.
+
+Pins, from `include/config.h` when `ESP8266` is set. GPIO 0 (D3), GPIO 2 (D4), and GPIO 15 (D8) are boot straps and are not used. GPIO 15 has to be low at boot; GPIO 0 and GPIO 2 have to be high.
+
+| Part | Connection |
+| --- | --- |
+| Servo signal | GPIO 14, labeled D5. 50 Hz, 500–2400 µs, 3.3 V logic |
+| Servo power | External 5 V, ground shared with the D1 mini. The board 5 V pin is the alternative; do not connect both |
+| Photoresistor | 3V3 — LDR — A0 — 10 kΩ — GND |
+| USB | micro-USB, CH340, Serial at 115200 |
+
+A0 is the only ADC. The ESP-12F pin is 10-bit and 0–1 V. A D1 mini puts a divider in front of it; the usual values are 220 kΩ from the header to the ADC and 100 kΩ to ground. The product page does not print those resistors, so treat them as the standard module values and calibrate. The starting threshold is 375, which is the ESP32 value 1500 scaled from 12 bits to 10 bits.
+
+The D1 mini sheet is [docs/schematic-d1-mini.pdf](docs/schematic-d1-mini.pdf).
+
+[![D1 mini schematic](docs/schematic-d1-mini.png)](docs/schematic-d1-mini.pdf)
+
+MQTT over WSS on this board cannot load the ESP32 CA bundle. The socket is checked against the ISRG Root X1 and X2 certificates and the Google Trust Services roots R1–R4, which cover typical Cloudflare edge certificates. A private CA will not verify. HTTPS uses BearSSL with the certificate uploaded on the settings page.
 
 ## Project layout
 
@@ -170,8 +213,9 @@ The default board is `esp32dev` (classic ESP32). Change `board` in `platformio.i
 | `src/https_server.cpp` | HTTPS server used when SSL is enabled |
 | `include/config.h` | Pins, default angles, LED threshold, timezone |
 | `include/secrets.h` | Optional first-boot Wi-Fi and login (not committed; see `secrets.h.example`) |
-| `docs/schematic.py` | Schematic source. `python3 docs/schematic.py` rewrites the PDF and PNG |
-| `docs/schematic.pdf` | Wiring diagram |
+| `docs/schematic.py` | Schematic source. `python3 docs/schematic.py` rewrites both PDFs and PNGs |
+| `docs/schematic.pdf` | ESP32 Dev Module wiring |
+| `docs/schematic-d1-mini.pdf` | D1 mini wiring |
 | `lib/` | Local libraries, if you add any |
 | `test/` | PlatformIO tests, if you add any |
 

@@ -25,4 +25,4 @@ jobs:
       - name: Install PlatformIO
         run: pip install platformio
       - name: Build
-        run: pio run -e esp32dev
+        run: pio run -e esp32dev -e d1_mini

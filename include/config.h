@@ -33,8 +33,17 @@
 #endif
 
 // SG90 (or similar) signal pin. Power the servo from 5 V and share ground
-// with the ESP32. GPIO 18 is a normal PWM pin on the classic ESP32.
+// with the module. The signal is 3.3 V logic.
+#if defined(ESP8266)
+// D1 mini D5. GPIO14 is a PWM pin and is not a boot strap (GPIO0, GPIO2, and
+// GPIO15 are). GPIO15 must be low at boot, GPIO0 and GPIO2 must be high.
+constexpr int kServoPin = 14;
+constexpr char kDeviceModel[] = "D1 mini";
+#else
+// GPIO 18 is a normal PWM pin on the classic ESP32.
 constexpr int kServoPin = 18;
+constexpr char kDeviceModel[] = "ESP32";
+#endif
 constexpr int kDefaultRestAngle = 20;
 constexpr int kDefaultPushAngle = 70;
 constexpr int kDefaultPushSeconds = 1;
@@ -45,11 +54,20 @@ constexpr int kMaxPushSeconds = 30;
 constexpr int kServoMinPulseUs = 500;
 constexpr int kServoMaxPulseUs = 2400;
 
-// Photoresistor divider on ADC1. ADC2 pins do not work while Wi-Fi is on.
-// Wiring: 3V3 -- photoresistor -- GPIO 34 -- 10k -- GND, aimed at the power LED.
-// More light then raises the ADC reading.
+// Photoresistor divider, aimed at the power LED.
+// More light raises the ADC reading. Wiring:
+//   3V3 -- photoresistor -- ADC pin -- 10k -- GND
+#if defined(ESP8266)
+// A0 is the only ADC, and the core numbers it 17. The D1 mini divides the
+// header down to the ESP-12F's 0-1 V input. 375 is the ESP32 threshold of
+// 1500 scaled from 12 bits to 10 bits (1500 * 1023 / 4095); calibrate it.
+constexpr int kPhotoresistorPin = 17;
+constexpr int kPowerOnThreshold = 375;
+#else
+// ADC1 channel 6. ADC2 pins do not work while Wi-Fi is on.
 constexpr int kPhotoresistorPin = 34;
 constexpr int kPowerOnThreshold = 1500;
+#endif
 constexpr bool kPowerOnWhenAbove = true;
 
 // POSIX TZ string. UTC0 is UTC. Change this and rebuild for another zone.

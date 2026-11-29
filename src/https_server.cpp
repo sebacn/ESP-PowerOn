@@ -2,6 +2,148 @@
 
 #include "web_ui.h"
 
+#if defined(ESP8266)
+
+#include <ESP8266WebServerSecure.h>
+
+#include <cctype>
+#include <cstdlib>
+#include <cstring>
+
+#include "device.h"
+#include "settings_store.h"
+
+namespace {
+
+BearSSL::X509List* ownedCert = nullptr;
+BearSSL::PrivateKey* ownedKey = nullptr;
+BearSSL::ESP8266WebServerSecure secureServer(443);
+bool started = false;
+
+void sendResult(const WebResult& result) {
+  secureServer.sendHeader("Cache-Control", "no-store");
+  secureServer.send(result.code, result.type.c_str(), result.body);
+  if (result.restart) {
+    deviceRequestRestart();
+  }
+}
+
+bool authorized() {
+  const Settings settings = settingsCopy();
+  return secureServer.authenticate(settings.authUser, settings.authPassword);
+}
+
+void require(const char* method, const char* path, const char* body) {
+  if (std::strcmp(path, "/favicon.ico") != 0 && !authorized()) {
+    secureServer.requestAuthentication(BASIC_AUTH, "ESP-PowerOn", "Authentication required");
+    return;
+  }
+  sendResult(webDispatch(method, path, body));
+}
+
+// Form posts are parsed into arguments, so "plain" is empty. Rebuild the body
+// the settings parser already understands.
+String urlEncode(const String& value) {
+  String out;
+  const char* hex = "0123456789ABCDEF";
+  for (unsigned i = 0; i < value.length(); ++i) {
+    const unsigned char ch = static_cast<unsigned char>(value[i]);
+    if (std::isalnum(ch) || ch == '-' || ch == '_' || ch == '.' || ch == '~') {
+      out += static_cast<char>(ch);
+    } else if (ch == ' ') {
+      out += '+';
+    } else {
+      out += '%';
+      out += hex[ch >> 4];
+      out += hex[ch & 0x0F];
+    }
+  }
+  return out;
+}
+
+String formBody() {
+  String body;
+  const char* keys[] = {"restAngle", "pushAngle", "pushSeconds", "authUser", "authPassword",
+                        "wifiSsid", "wifiPassword", "haHost", "cfAccessId", "cfAccessSecret",
+                        "mqttUser", "mqttPassword"};
+  for (const char* key : keys) {
+    if (!secureServer.hasArg(key)) {
+      continue;
+    }
+    if (body.length()) {
+      body += '&';
+    }
+    body += key;
+    body += '=';
+    body += urlEncode(secureServer.arg(key));
+  }
+  if (secureServer.hasArg("sslEnabled")) {
+    if (body.length()) {
+      body += '&';
+    }
+    body += "sslEnabled=1";
+  }
+  return body;
+}
+
+}  // namespace
+
+bool httpsBegin(uint8_t* cert, size_t certLen, uint8_t* key, size_t keyLen) {
+  (void)certLen;
+  (void)keyLen;
+  BearSSL::X509List* parsedCert = new BearSSL::X509List(reinterpret_cast<const char*>(cert));
+  BearSSL::PrivateKey* parsedKey = new BearSSL::PrivateKey(reinterpret_cast<const char*>(key));
+  if (!parsedCert || parsedCert->getCount() == 0 || !parsedKey || (!parsedKey->isRSA() && !parsedKey->isEC())) {
+    delete parsedCert;
+    delete parsedKey;
+    return false;
+  }
+  // BearSSL copies the PEM. Drop the originals; this function owns them.
+  free(cert);
+  free(key);
+  ownedCert = parsedCert;
+  ownedKey = parsedKey;
+
+  // Default BearSSL buffers are larger than the D1 mini heap can spare next to Wi-Fi.
+  secureServer.getServer().setBufferSizes(4096, 1024);
+  if (ownedKey->isEC()) {
+    secureServer.getServer().setECCert(ownedCert, BR_KEYTYPE_KEYX | BR_KEYTYPE_SIGN, ownedKey);
+  } else {
+    secureServer.getServer().setRSACert(ownedCert, ownedKey);
+  }
+
+  secureServer.on("/", HTTP_GET, []() { require("GET", "/", nullptr); });
+  secureServer.on("/settings", HTTP_GET, []() { require("GET", "/settings", nullptr); });
+  secureServer.on("/logs", HTTP_GET, []() { require("GET", "/logs", nullptr); });
+  secureServer.on("/style.css", HTTP_GET, []() { require("GET", "/style.css", nullptr); });
+  secureServer.on("/favicon.ico", HTTP_GET, []() { require("GET", "/favicon.ico", nullptr); });
+  secureServer.on("/api/status", HTTP_GET, []() { require("GET", "/api/status", nullptr); });
+  secureServer.on("/api/settings", HTTP_GET, []() { require("GET", "/api/settings", nullptr); });
+  secureServer.on("/api/logs", HTTP_GET, []() { require("GET", "/api/logs", nullptr); });
+  secureServer.on("/api/settings", HTTP_POST, []() {
+    const String body = formBody();
+    require("POST", "/api/settings", body.c_str());
+  });
+  secureServer.on("/api/enable", HTTP_POST, []() { require("POST", "/api/enable", nullptr); });
+  secureServer.on("/api/cert", HTTP_POST, []() { require("POST", "/api/cert", secureServer.arg("plain").c_str()); });
+  secureServer.on("/api/key", HTTP_POST, []() { require("POST", "/api/key", secureServer.arg("plain").c_str()); });
+  secureServer.onNotFound([]() {
+    const char* method = secureServer.method() == HTTP_POST ? "POST" : "GET";
+    require(method, secureServer.uri().c_str(), nullptr);
+  });
+  secureServer.begin();
+  started = true;
+  return true;
+}
+
+void httpsLoop() {
+  if (started) {
+    secureServer.handleClient();
+  }
+}
+
+#else
+
 #include <esp_http_server.h>
 
 #include <cstdlib>
@@ -173,3 +315,7 @@ bool httpsBegin(uint8_t* cert, size_t certLen, uint8_t* key, size_t keyLen) {
   registerRoute("/api/key", HTTP_POST);
   return true;
 }
+
+void httpsLoop() {}
+
+#endif

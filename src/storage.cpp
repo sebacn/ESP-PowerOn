@@ -3,35 +3,35 @@
 #include <cstdlib>
 
 #include <LittleFS.h>
-#include <freertos/FreeRTOS.h>
-#include <freertos/semphr.h>
+
+#include "lock.h"
 
 namespace {
 
-SemaphoreHandle_t mutex = nullptr;
+Lock mutex = {};
 bool ready = false;
 
 }  // namespace
 
 bool storageBegin() {
-  mutex = xSemaphoreCreateMutex();
+  lockCreate(&mutex);
+#if defined(ESP8266)
+  // Format on first boot, matching the ESP32 mount. The filesystem region
+  // comes from the linker script (eagle.flash.4m1m.ld on the D1 mini).
+  LittleFSConfig config(true);
+  LittleFS.setConfig(config);
+  ready = LittleFS.begin();
+#else
   ready = LittleFS.begin(true, "/littlefs", 10, "spiffs");
+#endif
   return ready;
 }
 
 bool storageReady() { return ready; }
 
-void storageLock() {
-  if (mutex) {
-    xSemaphoreTake(mutex, portMAX_DELAY);
-  }
-}
+void storageLock() { lockTake(&mutex); }
 
-void storageUnlock() {
-  if (mutex) {
-    xSemaphoreGive(mutex);
-  }
-}
+void storageUnlock() { lockGive(&mutex); }
 
 bool storageExists(const char* path) {
   if (!ready) {

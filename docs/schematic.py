@@ -9,7 +9,7 @@ Regenerate from the repository root, or from anywhere:
     python3 -m pip install -r docs/requirements.txt
     python3 docs/schematic.py
 
-Writes docs/schematic.pdf and docs/schematic.png beside this file.
+Writes docs/schematic.pdf and docs/schematic-d1-mini.pdf, plus a PNG of each, beside this file.
 """
 
 from __future__ import annotations
@@ -28,6 +28,8 @@ import schemdraw.elements as elm
 HERE = Path(__file__).resolve().parent
 PDF_PATH = HERE / "schematic.pdf"
 PNG_PATH = HERE / "schematic.png"
+D1_PDF_PATH = HERE / "schematic-d1-mini.pdf"
+D1_PNG_PATH = HERE / "schematic-d1-mini.png"
 
 # Dashed orange strokes are light and the servo horn, not copper.
 NONELECTRICAL = "#c2410c"
@@ -39,7 +41,59 @@ def text(drawing: schemdraw.Drawing, body: str, xy: tuple[float, float], **kwarg
     drawing.add(elm.Label().at(xy).label(body, **kwargs))
 
 
-def build() -> schemdraw.Drawing:
+class Sheet:
+    def __init__(self, chip, pwm_pin, adc_pin, adc_note, pwm_note, usb_caption, notes):
+        self.chip = chip
+        self.pwm_pin = pwm_pin
+        self.adc_pin = adc_pin
+        self.adc_note = adc_note
+        self.pwm_note = pwm_note
+        self.usb_caption = usb_caption
+        self.notes = notes
+
+
+ESP32_SHEET = Sheet(
+    chip="U1\nESP32 Dev Module\nesp32dev",
+    pwm_pin="GPIO18",
+    adc_pin="GPIO34",
+    adc_note="ADC1 ch. 6 · 12-bit · 11 dB",
+    pwm_note="50 Hz PWM · 500–2400 µs · 3.3 V logic",
+    usb_caption="on the dev board · Serial 115200",
+    notes=(
+        "Wiring taken from include/config.h and src/device.cpp. Only those connections are drawn.",
+        "U1   PlatformIO board esp32dev: Espressif ESP32 Dev Module, chip ESP32, 4 MB flash. That board is an ESP32-WROOM-32 class module.",
+        "J1   USB socket on the dev board. It powers the board, programs it, and carries Serial at 115200. The USB-UART bridge is not named; CP2102, CH340, or similar is assumed.",
+        "M1   Hobby servo. config.h says “SG90 or similar”. device.cpp: GPIO 18, 50 Hz, pulse 500–2400 µs. Wire colors in the README: signal orange or yellow, 5 V red, ground brown or black.",
+        "PS1  External 5 V supply, the one the README recommends. Share its ground with U1. The board 5 V pin can feed the servo instead; do not connect it and PS1 at the same time.",
+        "LDR1 Photoresistor aimed at the PC power LED. No part number in the firmware; a GL5528-class part is assumed. More light raises the GPIO 34 voltage.",
+        "R1   10 kΩ, the value written in config.h, not a measured part. Divider: 3V3 — LDR1 — GPIO 34 — R1 — GND.",
+        "GPIO 34 is input-only (ADC1 channel 6). The sketch sets a 12-bit reading and ADC_11db. No other GPIO is assigned.",
+        "Not in this circuit: relay, optocoupler, transistor, series resistor on the servo signal, user button, or any sensor besides LDR1.",
+    ),
+)
+
+D1_SHEET = Sheet(
+    chip="U1\nD1 mini\nESP-12F",
+    pwm_pin="GPIO14",
+    adc_pin="A0",
+    adc_note="A0 · 10-bit",
+    pwm_note="D5 · 50 Hz PWM · 500–2400 µs · 3.3 V",
+    usb_caption="micro-USB · CH340 · Serial 115200",
+    notes=(
+        "D1 mini variant. Wiring from include/config.h under ESP8266. Solid lines are wires. Dashed orange lines are not.",
+        "U1   PlatformIO board d1_mini. ESP8266 in an ESP-12F, 4 MB flash, 80 MHz. Product: WeMos D1 mini with micro-USB.",
+        "J1   micro-USB. The seller names the USB-UART as CH340. It powers the board, programs it, and carries Serial at 115200.",
+        "M1   Same SG90-class servo. Signal is GPIO 14 (D5), not a boot strap. GPIO 0 (D3), GPIO 2 (D4), and GPIO 15 (D8) are left unused.",
+        "PS1  External 5 V, ground shared with U1. The board 5 V pin is the alternative; do not tie it to PS1.",
+        "LDR1 Same photoresistor, aimed at the PC power LED. A GL5528-class part is assumed. The node goes to the A0 header.",
+        "R1   10 kΩ at the header, the value written in config.h. The D1 mini then divides A0 again before the chip.",
+        "Onboard divider: typical D1 mini is 220 kΩ from A0 to the ADC and 100 kΩ to ground. The product page does not print those values.",
+        "The chip ADC is 10-bit, 0–1 V. The sketch’s starting threshold is 375. Calibrate it. No relay, optocoupler, or transistor is used.",
+    ),
+)
+
+
+def build(sheet: Sheet = ESP32_SHEET) -> schemdraw.Drawing:
     drawing = schemdraw.Drawing(unit=2.15, fontsize=11, lw=1.55)
     drawing.config(inches_per_unit=0.5, color=INK)
 
@@ -53,12 +107,12 @@ def build() -> schemdraw.Drawing:
             pins=[
                 elm.IcPin(name="5V", side="left", slot="2/2", anchorname="v5"),
                 elm.IcPin(name="GND", side="left", slot="1/2", anchorname="gnd_l"),
-                elm.IcPin(name="GPIO18", side="right", slot="4/4", anchorname="pwm"),
+                elm.IcPin(name=sheet.pwm_pin, side="right", slot="4/4", anchorname="pwm"),
                 elm.IcPin(name="3V3", side="right", slot="3/4", anchorname="v3"),
-                elm.IcPin(name="GPIO34", side="right", slot="2/4", anchorname="adc"),
+                elm.IcPin(name=sheet.adc_pin, side="right", slot="2/4", anchorname="adc"),
                 elm.IcPin(name="GND", side="right", slot="1/4", anchorname="gnd"),
             ],
-            label="U1\nESP32 Dev Module\nesp32dev",
+            label=sheet.chip,
         )
         .theta(0)
         .anchor("center")
@@ -83,7 +137,7 @@ def build() -> schemdraw.Drawing:
 
     text(
         drawing,
-        "ADC1 ch. 6 · 12-bit · 11 dB",
+        sheet.adc_note,
         ((esp.adc[0] + sense[0]) / 2, esp.adc[1] - 0.34),
         fontsize=9,
         color=MUTED,
@@ -92,7 +146,7 @@ def build() -> schemdraw.Drawing:
     drawing.add(elm.Line().at(esp.pwm).right(7.6))
     text(
         drawing,
-        "50 Hz PWM · 500–2400 µs · 3.3 V logic",
+        sheet.pwm_note,
         ((esp.pwm[0] + drawing.here[0]) / 2, esp.pwm[1] + 0.38),
         fontsize=9,
         color=MUTED,
@@ -173,7 +227,7 @@ def build() -> schemdraw.Drawing:
     usb_box = usb.get_bbox(transform=True, includetext=False)
     text(
         drawing,
-        "on the dev board · Serial 115200",
+        sheet.usb_caption,
         ((usb_box.xmin + usb_box.xmax) / 2, usb_box.ymin - 0.62),
         fontsize=8,
         color=MUTED,
@@ -239,17 +293,7 @@ def build() -> schemdraw.Drawing:
         color=MUTED,
     )
 
-    notes = [
-        "Wiring taken from include/config.h and src/device.cpp. Only those connections are drawn.",
-        "U1   PlatformIO board esp32dev: Espressif ESP32 Dev Module, chip ESP32, 4 MB flash. That board is an ESP32-WROOM-32 class module.",
-        "J1   USB socket on the dev board. It powers the board, programs it, and carries Serial at 115200. The USB-UART bridge is not named; CP2102, CH340, or similar is assumed.",
-        "M1   Hobby servo. config.h says “SG90 or similar”. device.cpp: GPIO 18, 50 Hz, pulse 500–2400 µs. Wire colors in the README: signal orange or yellow, 5 V red, ground brown or black.",
-        "PS1  External 5 V supply, the one the README recommends. Share its ground with U1. The board 5 V pin can feed the servo instead; do not connect it and PS1 at the same time.",
-        "LDR1 Photoresistor aimed at the PC power LED. No part number in the firmware; a GL5528-class part is assumed. More light raises the GPIO 34 voltage.",
-        "R1   10 kΩ, the value written in config.h, not a measured part. Divider: 3V3 — LDR1 — GPIO 34 — R1 — GND.",
-        "GPIO 34 is input-only (ADC1 channel 6). The sketch sets a 12-bit reading and ADC_11db. No other GPIO is assigned.",
-        "Not in this circuit: relay, optocoupler, transistor, series resistor on the servo signal, user button, or any sensor besides LDR1.",
-    ]
+    notes = list(sheet.notes)
     notes_top = min(usb_box.ymin, esp.get_bbox(transform=True, includetext=False).ymin) - 1.35
     for index, line in enumerate(notes):
         text(drawing, line, (sheet_left, notes_top - index * 0.48), fontsize=9, halign="left")
@@ -257,13 +301,18 @@ def build() -> schemdraw.Drawing:
     return drawing
 
 
-def main() -> None:
-    drawing = build()
+def save_sheet(sheet: Sheet, pdf_path: Path, png_path: Path) -> None:
+    drawing = build(sheet)
     drawing.draw(show=False)
-    drawing.save(PDF_PATH, transparent=False, dpi=160)
-    drawing.save(PNG_PATH, transparent=False, dpi=140)
-    print(f"wrote {PDF_PATH}")
-    print(f"wrote {PNG_PATH}")
+    drawing.save(pdf_path, transparent=False, dpi=160)
+    drawing.save(png_path, transparent=False, dpi=140)
+    print(f"wrote {pdf_path}")
+    print(f"wrote {png_path}")
+
+
+def main() -> None:
+    save_sheet(ESP32_SHEET, PDF_PATH, PNG_PATH)
+    save_sheet(D1_SHEET, D1_PDF_PATH, D1_PNG_PATH)
 
 
 if __name__ == "__main__":
