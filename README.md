@@ -77,16 +77,58 @@ HTTPS listens on port 443 when SSL is enabled and both PEM files are stored. HTT
 openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 3650 -nodes -subj "/CN=esp-poweron"
 ```
 
+## Target board
+
+The PlatformIO environment `esp32dev` is the Espressif ESP32 Dev Module.
+
+| | |
+| --- | --- |
+| Chip | ESP32 (Xtensa LX6, dual core), 240 MHz |
+| Module | ESP32-WROOM-32 class, which is the module that board definition targets. The USB-UART bridge on the dev board is not fixed by the firmware |
+| Flash | 4 MB, DIO, 40 MHz |
+| Partition scheme | `min_spiffs.csv` |
+| Filesystem | LittleFS, mounted on the partition labeled `spiffs` |
+| Platform | PlatformIO `espressif32` 7.1.3 |
+| Framework | Arduino-ESP32 2.0.17 (ESP-IDF 4.4.7) |
+| Libraries | ESP32Servo 3.2.1, WebSockets 2.6.1 |
+
+`min_spiffs.csv` on a 4 MB chip:
+
+| Name | Type | Offset | Size |
+| --- | --- | --- | --- |
+| nvs | data | 0x9000 | 20 KB |
+| otadata | data | 0xe000 | 8 KB |
+| app0 | app (ota_0) | 0x10000 | 1,966,080 bytes |
+| app1 | app (ota_1) | 0x1F0000 | 1,966,080 bytes |
+| spiffs | data, used as LittleFS | 0x3D0000 | 128 KB |
+| coredump | data | 0x3F0000 | 64 KB |
+
+Wi-Fi is the ESP32's own radio. The sketch does not use an external radio, a relay, an optocoupler, or any GPIO besides the two below.
+
 ## Hardware
+
+The wiring diagram is [docs/schematic.pdf](docs/schematic.pdf) (source: [docs/schematic.py](docs/schematic.py)). Solid lines on the sheet are wires. The dashed orange horn and the dashed PC-case box are not electrical: the servo presses the case button, and the photoresistor only sees the power LED.
+
+[![ESP-PowerOn schematic](docs/schematic.png)](docs/schematic.pdf)
+
+Regenerate it with `python3 -m pip install -r docs/requirements.txt` and `python3 docs/schematic.py`.
 
 | Part | Connection |
 | --- | --- |
-| Servo signal (orange / yellow) | GPIO 18 |
-| Servo power (red) | 5 V. An external 5 V supply is safer than the ESP32 5 V pin; share ground with the ESP32 |
+| Servo signal (orange / yellow) | GPIO 18. Output, 50 Hz, pulse 500–2400 µs, 3.3 V logic |
+| Servo power (red) | External 5 V. Share ground with the ESP32. The dev-board 5 V pin is the alternative; do not connect both |
 | Servo ground (brown / black) | GND |
 | Photoresistor divider | 3V3 — photoresistor — GPIO 34 — 10 kΩ — GND, aimed at the power LED |
+| USB | Dev-board USB port: 5 V for the board, programming, and Serial at 115200 |
 
-GPIO 34 is an ADC1 pin. ADC2 pins stop working while Wi-Fi is on, so keep the photoresistor on ADC1 (GPIO 32–39 on the classic ESP32).
+GPIO 34 is ADC1 channel 6, and it is input-only. The sketch reads it at 12 bits with 11 dB attenuation. ADC2 pins stop working while Wi-Fi is on, so keep the photoresistor on ADC1 (GPIO 32–39 on the classic ESP32).
+
+The schematic calls out anything the firmware does not name:
+
+- The photoresistor has no part number. A GL5528-class LDR is assumed.
+- The servo is the class named in `include/config.h`: “SG90 or similar”, at 50 Hz and 500–2400 µs. A specific model is not fixed.
+- The dev board's USB-UART bridge is assumed to be a CP2102, CH340, or a similar chip.
+- R1 is 10 kΩ because `include/config.h` says so. That value is specified, not measured on a built board.
 
 With the LED off and on, compare the `adc` field from `/api/status` and set `kPowerOnThreshold` in `include/config.h` between those two values. If a brighter LED makes the reading fall, set `kPowerOnWhenAbove` to `false` or swap the photoresistor and the 10 kΩ resistor. Starting servo angles are `kDefaultRestAngle` and `kDefaultPushAngle`; the settings page stores the angles actually used. The clock uses the POSIX timezone in `kTimeZone` (`UTC0` by default).
 
@@ -105,7 +147,16 @@ pio run -t upload
 pio device monitor
 ```
 
-The default board is `esp32dev` (classic ESP32). Change `board` in `platformio.ini` if you use another module.
+`pio run` builds the default environment, `esp32dev`. These figures are from that command with `espressif32` 7.1.3 and Arduino-ESP32 2.0.17:
+
+```
+RAM:   [==        ]  17.1% (used 56056 bytes from 327680 bytes)
+Flash: [======    ]  60.9% (used 1196645 bytes from 1966080 bytes)
+```
+
+RAM is the static and global data: 56,056 bytes of 327,680 (17.1%). That 327,680-byte total is the DRAM region PlatformIO reports for this board. Flash is the application partition, `app0` in `min_spiffs.csv`: 1,196,645 bytes of 1,966,080 (60.9%), not the 4 MB chip.
+
+The default board is `esp32dev` (classic ESP32). Change `board` in `platformio.ini` if you use another module. GitHub Actions runs the same `pio run -e esp32dev` build on pull requests and on pushes to `main`.
 
 ## Project layout
 
@@ -119,6 +170,8 @@ The default board is `esp32dev` (classic ESP32). Change `board` in `platformio.i
 | `src/https_server.cpp` | HTTPS server used when SSL is enabled |
 | `include/config.h` | Pins, default angles, LED threshold, timezone |
 | `include/secrets.h` | Optional first-boot Wi-Fi and login (not committed; see `secrets.h.example`) |
+| `docs/schematic.py` | Schematic source. `python3 docs/schematic.py` rewrites the PDF and PNG |
+| `docs/schematic.pdf` | Wiring diagram |
 | `lib/` | Local libraries, if you add any |
 | `test/` | PlatformIO tests, if you add any |
 
