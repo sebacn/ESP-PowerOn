@@ -2,6 +2,8 @@
 
 A 3D-printed box for the whole device: a WeMos D1 mini, an SG90 servo, a two-part spring pusher, and the photoresistor. The back of the box is taped to the PC front panel over the power button. The photoresistor looks through a hole at the power LED, 10 mm left of the button.
 
+**[Interactive 3D view](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/viewer/)**
+
 ![Layout, facing the PC](images/enclosure_layout.png)
 
 ![Assembly, rest and pressed](images/render_assembly.png)
@@ -101,7 +103,7 @@ python3 render.py          # images/
 python3 export_viewer.py   # viewer/assembly.json for the 3D viewer
 ```
 
-`viewer/index.html` is an interactive 3D view of the assembly: rotate, hide parts, see-through walls, a section cut, an exploded view, and a servo slider that shows the spring pusher working. Serve the folder (`python3 -m http.server -d hardware/enclosure/viewer`) and open http://localhost:8000; it loads three.js from a CDN.
+`viewer/index.html` ([open it on GitHub Pages](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/viewer/)) is an interactive 3D view of the assembly: rotate, hide parts, see-through walls, a section cut, an exploded view, and a servo slider that shows the spring pusher working. Serve the folder (`python3 -m http.server -d hardware/enclosure/viewer`) and open http://localhost:8000; it loads three.js from a CDN.
 
 Everything is set in the `PARAMETERS` block of `geometry.py`: LED offset, button window, button height above the bottom face, spring size, pivot position, and the SG90 dimensions. `make_stl.py` reads the servo angles from `include/config.h`.
 

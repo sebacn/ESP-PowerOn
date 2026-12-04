@@ -160,6 +160,8 @@ With the LED off and on, compare the `adc` field from `/api/status` and set `kPo
 
 The pusher has two parts with one pen spring between them. Part A is on the servo horn; part B carries the finger and is driven through the spring, so the servo cannot press harder than the spring allows. Release pulls B back directly. `hardware/enclosure/make_stl.py` reads `kDefaultRestAngle` (70) and `kDefaultPushAngle` (20) from `include/config.h`: 25° to reach the button, then 25° of spring compression.
 
+**[Open the interactive 3D view of the assembly](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/viewer/)**: rotate it, hide parts, see through the walls, cut a section, explode it, and move the servo to watch the pusher work.
+
 [![Enclosure layout](hardware/enclosure/images/enclosure_layout.png)](hardware/enclosure/README.md)
 
 [![Pusher at rest, contact and pressed](hardware/enclosure/images/pusher_mechanism.png)](hardware/enclosure/README.md)
