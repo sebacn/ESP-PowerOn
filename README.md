@@ -156,9 +156,11 @@ With the LED off and on, compare the `adc` field from `/api/status` and set `kPo
 
 ## Enclosure
 
-[hardware/enclosure](hardware/enclosure/README.md) is a 3D-printed box that holds the D1 mini, the SG90, the pusher, and the photoresistor. Its back is taped to the PC front panel over the power button, and the photoresistor looks through a hole at the power LED, 10 mm left of the button. There are two bases: one for a flat front panel (mini-PC), and one with a foot taped to the desk for a laptop side edge.
+[hardware/enclosure](hardware/enclosure/README.md) is a 3D-printed box that holds the D1 mini, the SG90, the pusher, and the photoresistor. Its back is taped to the PC front panel over the power button, and the photoresistor looks through a hole at the power LED, 10 mm left of the button. There are two bases: one for a flat front panel (mini-PC), and one with a foot taped to the desk for a laptop side edge. The box is 18.5 mm deep: the pusher swings through an opening in the lid. The D1 mini is mounted flipped, so its reset button can be pressed with a stick through a hole in the top wall.
 
 The pusher has two parts with one pen spring between them. Part A is on the servo horn; part B carries the finger and is driven through the spring, so the servo cannot press harder than the spring allows. Release pulls B back directly. `hardware/enclosure/make_stl.py` reads `kDefaultRestAngle` (70) and `kDefaultPushAngle` (20) from `include/config.h`: 25° to reach the button, then 25° of spring compression.
+
+**[Open the interactive 3D view of the assembly](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/viewer/)**: rotate it, hide parts, see through the walls, cut a section, explode it, and move the servo to watch the pusher work.
 
 [![Enclosure layout](hardware/enclosure/images/enclosure_layout.png)](hardware/enclosure/README.md)
 

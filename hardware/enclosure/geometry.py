@@ -75,14 +75,17 @@ OVERTRAVEL = 25.0
 B_T = 3.0                # part B plate thickness (x)
 A_T = 10.0               # part A thickness (x)
 BOSS_D = 6.0
-# SG90 single-arm horn, used uncut (measured from a photo against a ruler):
-# 16.8 mm hub centre to tip, arm ~5.6 mm wide at the hub and ~3.6 mm at the tip
-HORN_L = 17.2            # pocket length from the hub centre (0.4 clearance)
-HORN_W_HUB, HORN_W_TIP = 6.0, 4.0   # pocket width at the hub and at the tip
+# SG90 single-arm horn (measured from a photo against a ruler): 16.8 mm hub
+# centre to tip, ~5.6 mm wide at the hub and ~3.6 mm at the tip. Cut the arm
+# to HORN_CUT from the hub centre so it stays inside part A's disc.
+HORN_CUT = 13.0          # cut the horn arm here, measured from the hub centre
+HORN_L = HORN_CUT + 0.4  # pocket length from the hub centre
+HORN_W_HUB = 6.0         # pocket width at the hub (arm 5.6 + clearance)
+HORN_W_TIP = 4.5         # pocket width at the cut (arm ~4.1 there + clearance)
 HORN_T = 1.8             # pocket depth (arm thickness ~1.6)
 HORN_HUB_D = 7.8         # hub Ø ~7.4
 HORN_HUB_ABOVE = 2.4     # horn hub (spline sleeve) below the arm, toward the servo
-HORN_WALL = 1.2          # part A wall around the arm
+HORN_WALL = 1.2          # part A wall beyond the end of the arm
 FINGER_L, BAR_W = 4.5, 4.0
 
 # SG90 TowerPro (measured from a photo against a ruler; measure yours)
@@ -96,8 +99,18 @@ SV_DEPTH = 28.7          # case bottom -> gear tower top
 
 # WeMos D1 mini
 D1_L, D1_W = 34.2, 25.6
-D1_PCB_Y = 8.0           # bottom face of the PCB above the enclosure back face
+D1_PCB_Y = 8.0           # back face of the PCB above the enclosure back face
 D1_PCB_T = 1.0
+# The module is mounted flipped: ESP-12F, micro-USB and the reset button face the
+# back plate, USB still on the right, and the reset button (a side-press switch on
+# the long edge next to the USB) is on the top edge, reached through a hole in the
+# top wall with a stick.
+D1_RST_FROM_USB = 5.75   # reset button centre from the USB end of the PCB
+D1_RST_W, D1_RST_T = 3.5, 1.8   # button length along the edge, height off the PCB
+RST_HOLE = 2.4           # stick hole in the top wall
+# The lid has an opening the pusher swings through, so the box only has to be as
+# deep as the servo; parts A and B stand out of the lid.
+LID_OPENING = True
 
 # laptop foot
 FOOT_LEN = 50.0
@@ -118,8 +131,9 @@ X_B0, X_B1 = -B_T / 2, B_T / 2
 X_A0 = X_B1 + CL
 X_A1 = X_A0 + A_T
 A_R = R_S + CH_W / 2 + 1.5
-A_REACH = max(A_R, HORN_L + HORN_WALL)                       # part A incl. the horn lobe
-DEPTH = float(np.ceil((YC + A_REACH + 1.0) * 2) / 2)
+A_REACH = max(A_R, HORN_L + HORN_WALL)                       # part A incl. any horn lobe
+assert HORN_L + HORN_WALL <= A_R + 1e-9, "cut the horn shorter: it would stick out of part A"
+# DEPTH is set below, once the servo and D1 mini are placed
 HUB_R = YC - PLATE - CL - 0.3
 TAB_DEG = np.degrees(TAB_MM / R_S)
 SPRING_DEG = np.degrees((SPRING_L - PRELOAD) / R_S)
@@ -162,7 +176,9 @@ D1_X1 = X_IN1 - 0.2
 D1_X0 = D1_X1 - D1_L
 D1_Z0 = max(ZC + A_R, TAB_Z1) + 3.5
 D1_Z1 = D1_Z0 + D1_W
-Z_IN1 = D1_Z1 + 0.3
+Z_IN1 = D1_Z1 + 1.0                                          # room for the reset button
+RST_X = D1_X1 - D1_RST_FROM_USB
+RST_Y = D1_PCB_Y - D1_RST_T / 2
 X_OUT0, X_OUT1 = X_IN0 - WALL, X_IN1 + WALL
 Z_OUT1 = Z_IN1 + WALL
 assert TAB_Z0 > Z_IN0 + 0.2, "servo tab hits the floor"
@@ -170,6 +186,16 @@ assert TAB_Z0 > Z_IN0 + 0.2, "servo tab hits the floor"
 # C1 cradle (Ø10 x 17 capacitor lying along z)
 C1_X = LED_DX
 C1_Z0, C1_Z1 = 8.0, 30.0
+
+# depth: whatever must stay inside, plus clearance under the lid
+INSIDE_TOP = max(SV_Y1, D1_PCB_Y + D1_PCB_T + 3.5, PLATE + 1 + 10.0)
+DEPTH = float(np.ceil((INSIDE_TOP + 1.2) * 2) / 2)
+if not LID_OPENING:
+    DEPTH = max(DEPTH, float(np.ceil((YC + A_REACH + 1.0) * 2) / 2))
+# lid opening around everything the pusher sweeps above the lid's inner face
+_u = DEPTH - 0.4 - YC
+OPEN_H = float(np.sqrt(max(A_REACH ** 2 - _u ** 2, 0.0))) + 0.8 if YC + A_REACH > DEPTH - 0.4 else 0.0
+OPEN_X0, OPEN_X1 = X_B0 - 0.8, X_A1 + 0.8
 
 
 def boxes_in(X, Y, Z, bs):
@@ -190,8 +216,9 @@ def base_boxes(laptop=False):
     ]
     # servo mount plate: two blocks above / below the servo body, tabs bear on +x face
     px0, px1 = X_TAB_TOP - 3.0, X_TAB_TOP
-    adds += [(px0, px1, PLATE, 20.0, Z_IN0, SV_Z0 - 0.2),
-             (px0, px1, PLATE, 20.0, SV_Z1 + 0.2, TAB_Z1 + 2.0)]
+    py1 = min(20.0, DEPTH - 4.4)                                    # stays under the lid lip
+    adds += [(px0, px1, PLATE, py1, Z_IN0, SV_Z0 - 0.2),
+             (px0, px1, PLATE, py1, SV_Z1 + 0.2, TAB_Z1 + 2.0)]
     # thrust rib keeps part B on A's boss
     adds += [(X_B0 - 2.5, X_B0 - 1.5, PLATE, YC + 4, ZC - 6, ZC + 6)]
     # LDR pocket over the LED hole
@@ -220,7 +247,9 @@ def base_boxes(laptop=False):
         (LED_DX - LED_HOLE / 2, LED_DX + LED_HOLE / 2, -1, PLATE + 0.01, -LED_HOLE / 2, LED_HOLE / 2),
         (LED_DX - LDR_POCKET / 2, LED_DX + LDR_POCKET / 2, PLATE - 0.01, 10, -LDR_POCKET / 2, LDR_POCKET / 2),
         # USB opening in the right wall (covers either side of the PCB)
-        (X_IN1 - 0.1, X_OUT1 + 1, D1_PCB_Y - 4.0, D1_PCB_Y + 6.0, (D1_Z0 + D1_Z1) / 2 - 6, (D1_Z0 + D1_Z1) / 2 + 6),
+        (X_IN1 - 0.1, X_OUT1 + 1, PLATE, D1_PCB_Y + 5.0, (D1_Z0 + D1_Z1) / 2 - 6, (D1_Z0 + D1_Z1) / 2 + 6),
+        # stick hole over the D1 mini reset button
+        (RST_X - RST_HOLE / 2, RST_X + RST_HOLE / 2, RST_Y - RST_HOLE / 2, RST_Y + RST_HOLE / 2, Z_IN1 - 0.01, Z_OUT1 + 1),
         # servo tab screw pilots (through the mount plate along x)
         (X_TAB_TOP - 3.1, X_TAB_TOP + 0.1, YC - 0.8, YC + 0.8, (SV_Z0 + TAB_Z0) / 2 - 0.8, (SV_Z0 + TAB_Z0) / 2 + 0.8),
         (X_TAB_TOP - 3.1, X_TAB_TOP + 0.1, YC - 0.8, YC + 0.8, (SV_Z1 + TAB_Z1) / 2 - 0.8, (SV_Z1 + TAB_Z1) / 2 + 0.8),
@@ -268,6 +297,17 @@ def lid_boxes():
     return adds
 
 
+def lid_cuts():
+    """Opening for the pusher, which stands out of the lid, and gaps in the lid's lip
+    where the servo and the finger come close to the walls."""
+    lip = DEPTH - 0.001
+    cuts = [(X_CASE_TOP - 0.5, X_OUT1 + 1, DEPTH - 5, lip, TAB_Z0 - 0.5, TAB_Z1 + 0.5),   # servo
+            (-4.0, 4.0, DEPTH - 5, lip, Z_OUT0 - 1, Z_IN0 + 3.0)]                        # finger at rest
+    if OPEN_H > 0:
+        cuts.append((OPEN_X0, OPEN_X1, DEPTH - 5, DEPTH + LID_T + 1, ZC - OPEN_H, ZC + OPEN_H))
+    return cuts
+
+
 # ============================ PART A / PART B ============================
 def _polar(Y, Z, angle_deg):
     """(u, v) of world points in a part frame rotated by angle (CCW in u, v)."""
@@ -278,41 +318,73 @@ def _polar(Y, Z, angle_deg):
     return ur, vr, np.hypot(ur, vr), np.degrees(np.arctan2(vr, ur))
 
 
-def part_a(X, Y, Z, alpha=0.0):
-    u, v, r, phi = _polar(Y, Z, alpha)
-    xin = (X >= X_A0) & (X <= X_A1)
-    body = xin & ((r <= HUB_R) | ((r <= A_R) & (phi >= PHI1) & (phi <= PHI2)))
-    chan = (X <= X_A0 + CH_D) & (r >= R_S - CH_W / 2) & (r <= R_S + CH_W / 2) & \
-           (phi >= PHI1 + END_WALL_DEG) & (phi <= E1)
+# ---- signed distance fields: negative inside, in mm. Smooth surfaces for the STL. ----
+def _wedge(u, v, a0, a1):
+    """Wedge between angles a0 and a1 (degrees, CCW, span < 180)."""
+    d0, d1 = np.radians(a0), np.radians(a1)
+    s0 = -(np.cos(d0) * v - np.sin(d0) * u)        # >0 when clockwise of a0 (outside)
+    s1 = np.cos(d1) * v - np.sin(d1) * u           # >0 when counter-clockwise of a1 (outside)
+    return np.maximum(s0, s1)
+
+
+def _slab(X, x0, x1):
+    return np.maximum(x0 - X, X - x1)
+
+
+def _segment(u, v, p, q, rad):
+    p, q = np.asarray(p, float), np.asarray(q, float)
+    d = q - p
+    t = np.clip(((u - p[0]) * d[0] + (v - p[1]) * d[1]) / (d @ d), 0, 1)
+    return np.hypot(u - p[0] - t * d[0], v - p[1] - t * d[1]) - rad
+
+
+def _horn_shape(u, v, r, grow=0.0):
+    """Hub circle plus the tapered arm, grown by 'grow' mm (2D)."""
     hd = np.radians(HORN_DIR)
     along = u * np.cos(hd) + v * np.sin(hd)
     perp = -u * np.sin(hd) + v * np.cos(hd)
     hw = (HORN_W_HUB + (HORN_W_TIP - HORN_W_HUB) * np.clip(along / HORN_L, 0, 1)) / 2
-    lobe = xin & (along >= 0) & (along <= HORN_L + HORN_WALL) & (np.abs(perp) <= hw + HORN_WALL)
-    body = body | lobe
-    horn = (X >= X_A1 - HORN_T) & (((r <= HORN_HUB_D / 2)) |
-                                   ((along >= 0) & (along <= HORN_L) & (np.abs(perp) <= hw)))
-    screw = (X >= X_A1 - 3.2) & (r <= 2.6)
-    boss = (X >= X_B0 - 0.2) & (X <= X_A0) & (r <= BOSS_D / 2)
-    return (body & ~chan & ~horn & ~screw) | boss
+    arm = np.maximum.reduce([-along, along - HORN_L - grow, np.abs(perp) - hw - grow])
+    return np.minimum(r - HORN_HUB_D / 2 - grow, arm)
 
 
-def _capsule(u, v, p, q, rad):
-    p, q = np.asarray(p, float), np.asarray(q, float)
-    d = q - p
-    t = np.clip(((u - p[0]) * d[0] + (v - p[1]) * d[1]) / (d @ d), 0, 1)
-    return (u - p[0] - t * d[0]) ** 2 + (v - p[1] - t * d[1]) ** 2 <= rad ** 2
+def part_a_sdf(X, Y, Z, alpha=0.0):
+    u, v, r, phi = _polar(Y, Z, alpha)
+    body2d = np.minimum(r - HUB_R, np.maximum(r - A_R, _wedge(u, v, PHI1, PHI2)))
+    body2d = np.minimum(body2d, _horn_shape(u, v, r, HORN_WALL))
+    body = np.maximum(body2d, _slab(X, X_A0, X_A1))
+    chan = np.maximum.reduce([np.abs(r - R_S) - CH_W / 2, _wedge(u, v, PHI1 + END_WALL_DEG, E1), X - (X_A0 + CH_D)])
+    horn = np.maximum(X_A1 - HORN_T - X, _horn_shape(u, v, r))
+    screw = np.maximum(X_A1 - 3.2 - X, r - 2.6)
+    boss = np.maximum(_slab(X, X_B0 - 0.2, X_A0 + 0.5), r - BOSS_D / 2)
+    return np.minimum(np.maximum.reduce([body, -chan, -horn, -screw]), boss)
+
+
+def part_b_sdf(X, Y, Z, beta=0.0):
+    u, v, r, phi = _polar(Y, Z, beta)
+    plate = np.minimum(r - (HUB_R + 0.3), np.maximum(r - A_R, _wedge(u, v, COVER0, COVER1)))
+    arm = np.minimum(_segment(u, v, (0, 0), P_ELBOW, BAR_W / 2),
+                     _segment(u, v, P_ELBOW, TIP + [BAR_W / 2, 0], BAR_W / 2))
+    b = np.maximum.reduce([np.minimum(plate, arm), _slab(X, X_B0, X_B1), (BOSS_D / 2 + 0.2) - r])
+    tab = np.maximum.reduce([_slab(X, X_B1 - 0.5, X_A0 + CH_D - 0.4), np.abs(r - R_S) - (CH_W / 2 - 0.35),
+                             _wedge(u, v, TAB0, TAB1)])
+    return np.minimum(b, tab)
+
+
+def horn_sdf(X, Y, Z, alpha=0.0):
+    """The cut single-arm horn, for drawings: arm in A's pocket, sleeve down to the servo."""
+    u, v, r, phi = _polar(Y, Z, alpha)
+    arm = np.maximum(_slab(X, X_A1 - 1.6, X_A1), _horn_shape(u, v, r, -0.2))
+    hub = np.maximum(_slab(X, X_A1 - 1.6, X_TOWER - 0.1), r - 3.6)
+    return np.minimum(arm, hub)
+
+
+def part_a(X, Y, Z, alpha=0.0):
+    return part_a_sdf(X, Y, Z, alpha) <= 0
 
 
 def part_b(X, Y, Z, beta=0.0):
-    u, v, r, phi = _polar(Y, Z, beta)
-    xin = (X >= X_B0) & (X <= X_B1)
-    plate = (r <= HUB_R + 0.3) | ((r <= A_R) & (phi >= COVER0) & (phi <= COVER1))
-    arm = _capsule(u, v, (0, 0), P_ELBOW, BAR_W / 2) | _capsule(u, v, P_ELBOW, TIP + [BAR_W / 2, 0], BAR_W / 2)
-    m = xin & (plate | arm) & ~(r <= BOSS_D / 2 + 0.2)
-    tab = (X >= X_B1 - 0.01) & (X <= X_A0 + CH_D - 0.4) & \
-          (r >= R_S - CH_W / 2 + 0.35) & (r <= R_S + CH_W / 2 - 0.35) & (phi >= TAB0) & (phi <= TAB1)
-    return m | tab
+    return part_b_sdf(X, Y, Z, beta) <= 0
 
 
 # ============================ MODELS (fit check / renders) ============================
@@ -326,15 +398,18 @@ def servo_model(X, Y, Z):
 
 
 def d1_model(X, Y, Z):
+    """D1 mini mounted flipped: ESP-12F, USB and reset button toward the back plate."""
     inb = (X > D1_X0) & (X < D1_X1) & (Z > D1_Z0) & (Z < D1_Z1)
     pcb = inb & (Y > D1_PCB_Y) & (Y < D1_PCB_Y + D1_PCB_T)
-    shield = (X > D1_X0 + 3) & (X < D1_X0 + 3 + 24) & (Z > D1_Z0 + 5) & (Z < D1_Z0 + 5 + 16) & \
-             (Y >= D1_PCB_Y + D1_PCB_T) & (Y < D1_PCB_Y + D1_PCB_T + 3.2)
-    bottom = (X > D1_X0 + 4) & (X < D1_X1 - 3) & (Z > D1_Z0 + 4) & (Z < D1_Z1 - 4) & \
-             (Y > D1_PCB_Y - 2.0) & (Y <= D1_PCB_Y)
+    esp = (X > D1_X0 + 3) & (X < D1_X0 + 27) & (Z > D1_Z0 + 4.8) & (Z < D1_Z0 + 20.8) & \
+          (Y > D1_PCB_Y - 3.2) & (Y <= D1_PCB_Y)
     usb = (X > D1_X1 - 5.5) & (X < D1_X1 + 0.5) & (np.abs(Z - (D1_Z0 + D1_Z1) / 2) < 4) & \
           (Y > D1_PCB_Y - 3.0) & (Y <= D1_PCB_Y)
-    return pcb | shield | bottom | usb
+    rst = (np.abs(X - RST_X) < D1_RST_W / 2) & (Z > D1_Z1 - 2.5) & (Z < D1_Z1 + 0.5) & \
+          (Y > D1_PCB_Y - D1_RST_T) & (Y <= D1_PCB_Y)
+    back = (X > D1_X0 + 6) & (X < D1_X1 - 8) & (Z > D1_Z0 + 6) & (Z < D1_Z1 - 6) & \
+           (Y >= D1_PCB_Y + D1_PCB_T) & (Y < D1_PCB_Y + D1_PCB_T + 1.8)          # CH340 side, toward the lid
+    return pcb | esp | usb | rst | back
 
 
 def summary():
@@ -345,4 +420,5 @@ def summary():
         spring_max_comp=round(SPRING_MAX_COMP, 2), spring_min_len=round(SPRING_MIN_LEN, 2),
         r_spring=R_S, r_tip=round(R_TIP, 2),
         size_xyz=(round(X_OUT1 - X_OUT0, 1), round(DEPTH + LID_T, 1), round(Z_OUT1 - Z_OUT0, 1)),
+        pusher_above_lid=round(max(0.0, YC + A_REACH - DEPTH - LID_T), 1),
     )

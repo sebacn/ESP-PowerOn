@@ -11,13 +11,13 @@ import geometry as g
 
 RES = 0.2
 ax = [np.arange(g.X_OUT0 - 1, g.X_OUT1 + 1, RES),
-      np.arange(-1.5, g.DEPTH + g.LID_T + 1, RES),
+      np.arange(-1.5, max(g.DEPTH + g.LID_T, g.YC + g.A_REACH) + 1, RES),
       np.arange(g.Z_OUT0 - 1, g.Z_OUT1 + 1, RES)]
 X, Y, Z = np.meshgrid(*ax, indexing="ij")
 
 adds, cuts = g.base_boxes(laptop=False)
 BASE = g.boxes_in(X, Y, Z, adds) & ~g.boxes_in(X, Y, Z, cuts)
-LID = g.boxes_in(X, Y, Z, g.lid_boxes())
+LID = g.boxes_in(X, Y, Z, g.lid_boxes()) & ~g.boxes_in(X, Y, Z, g.lid_cuts())
 SERVO = g.servo_model(X, Y, Z)
 D1 = g.d1_model(X, Y, Z)
 SOLIDS = {"base": BASE, "lid": LID, "servo": SERVO, "D1 mini": D1}

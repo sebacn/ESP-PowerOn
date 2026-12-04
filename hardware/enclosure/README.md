@@ -2,6 +2,8 @@
 
 A 3D-printed box for the whole device: a WeMos D1 mini, an SG90 servo, a two-part spring pusher, and the photoresistor. The back of the box is taped to the PC front panel over the power button. The photoresistor looks through a hole at the power LED, 10 mm left of the button.
 
+**[Interactive 3D view](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/viewer/)**
+
 ![Layout, facing the PC](images/enclosure_layout.png)
 
 ![Assembly, rest and pressed](images/render_assembly.png)
@@ -46,16 +48,16 @@ A 0.5 × 6 × 15 spring is roughly 0.4–0.7 N/mm, which gives about 1.2–2 N o
 | --- | --- | --- |
 | `stl/1_base_panel.stl` | 1 | For a flat front panel (mini-PC). Back plate on the bed |
 | `stl/1_base_laptop.stl` | 1 | Instead of the panel base, for a laptop side edge. Same box with a 50 mm foot taped to the desk |
-| `stl/2_lid.stl` | 1 | Snap-fit lid, outer face on the bed |
+| `stl/2_lid.stl` | 1 | Snap-fit lid with the pusher opening, outer face on the bed |
 | `stl/3_pusher_part_A.stl` | 1 | Horn-pocket face on the bed |
 | `stl/4_pusher_part_B.stl` | 1 | Flat face on the bed, tab up |
 
-PETG or PLA, 0.4 mm nozzle, 0.16–0.2 mm layers, 3 walls. No supports are needed (the USB opening and the screw pilots bridge).
+PETG or PLA, 0.4 mm nozzle, 0.16–0.2 mm layers, 3 walls. No supports are needed (the USB opening and the screw pilots bridge). Parts A and B are meshed from exact distance fields, so their curved and flat faces are smooth, with no voxel steps.
 
 Bought parts:
 
 - WeMos D1 mini (ESP8266, ESP-12F). Pinout below
-- SG90 servo with its **single-arm horn** (used uncut), horn screw, and two mounting screws
+- SG90 servo with its **single-arm horn** (arm cut to 13 mm from the hub centre), horn screw, and two mounting screws
 - GL5528-class photoresistor (5 mm head), R1 10 kΩ, C1 470–1000 µF (up to Ø10 × 17 mm), C2 100 nF, F1 MF-R050 PTC: the main README's hardware table
 - One 0.5 × 6 × 15 mm compression spring
 - 3M VHB or other double-sided foam tape, about 1 mm thick
@@ -66,25 +68,25 @@ Bought parts:
 
 | | Position |
 | --- | --- |
-| Outside | 64.5 × 71.2 mm, 30.5 mm deep (laptop base: 50 mm deep foot) |
+| Outside | 64.5 × 71.9 mm, 18.5 mm deep with the lid (laptop base: 50 mm deep foot). Parts A and B stand up to 5.3 mm out of the lid opening |
 | Button | Centre 5 mm above the bottom face. Window in the back plate 14 × 10 mm (fits a Ø9 round or 13 × 4 oblong button) |
 | LED / photoresistor | 10 mm left of the button centre. Ø3 hole, LDR pocket for a 5 mm head behind it |
-| D1 mini | Top right, PCB 8 mm off the back plate on four corner supports, micro-USB through the right wall |
+| D1 mini | Top right, mounted **flipped**: ESP-12F, micro-USB and reset button face the back plate, USB still through the right wall. PCB 8 mm off the back plate on four corner supports. The reset button sits on the top edge under a Ø2.4 hole in the top wall: press it with a toothpick or paper clip |
 | SG90 | Bottom right, shaft pointing left, tabs screwed to a mount plate, held by a lid pin |
-| Pusher | Over the button. A rib keeps B on A's boss |
+| Pusher | Over the button. A rib keeps B on A's boss. The lid has an opening the pusher swings through, so the box is only as deep as the servo |
 | C1 | Cradle in the bottom left. C2, F1, R1 and the wires are soldered on wires in the free space |
 
 ## Assemble
 
 1. **Firmware first.** Flash the firmware and power it from USB. The servo goes to the rest angle (70°).
-2. **Horn.** Use the single-arm horn as it is (about 17 mm from hub centre to tip). With the servo at rest, press it on the spline pointing toward where the lid will be (away from the back plate), tilted about 25° up. Screw it.
+2. **Horn.** Cut the single-arm horn's arm 13 mm from the hub centre with side cutters, so it fits inside part A's disc. With the servo at rest, press it on the spline pointing toward where the lid will be (away from the back plate), tilted about 25° up. Screw it.
 3. **Part A.** Push A onto the horn so the arm sits in A's tapered pocket and the hub in the round recess. A drop of CA glue keeps it from sliding off.
 4. **Spring and part B.** Lay the spring in A's channel against the far end wall E1. Put B on A's boss with the tab in the channel, push the tab against the spring, and turn B until the tab sits against the near end wall E2. The spring is now preloaded by 2 mm.
 5. **Servo into the base.** Slide the servo with A and B into the mount-plate slot from the open front. The tabs sit behind the plate. Screw both tabs to the plate with a short screwdriver.
 6. **Photoresistor.** Push the photoresistor into the pocket next to the button window, head toward the back plate, leads toward the front.
 7. **Wiring** (main README and the D1 mini drawing): servo signal to D5, servo + through F1 to 5V, servo − to G, C1 and C2 across servo 5 V and GND close to the servo, LDR from 3V3 to A0, 10 kΩ from A0 to G. C1 goes in the cradle.
-8. **D1 mini.** Lay the D1 mini on its corner supports with the micro-USB in the right-wall opening.
-9. **Lid.** Snap it on. Its pins hold the D1 mini and the servo down.
+8. **D1 mini.** Turn the D1 mini over (ESP-12F toward the back plate) and lay it on its corner supports with the micro-USB in the right-wall opening and the reset button on the top edge, under the top-wall hole. Solder the wires on the side that faces you.
+9. **Lid.** Snap it on; parts A and B come through its opening. Its pins hold the D1 mini and the servo down. The lip has gaps where the servo and the finger come close to the walls.
 10. **Mount.** Cut the tape out around the button window and the LED hole.
     - Panel base: stick the back plate to the front panel with the button centred in the window.
     - Laptop base: stick the foot to the desk, with the back plate against the laptop edge and the button in the window. A thin strip of tape on the edge helps.
@@ -95,13 +97,16 @@ Bought parts:
 ```bash
 python3 -m pip install numpy scipy scikit-image matplotlib
 cd hardware/enclosure
-python3 make_stl.py    # STL files in stl/
-python3 check_fit.py   # interference check over the servo travel
-python3 render.py      # images/
+python3 make_stl.py        # STL files in stl/
+python3 check_fit.py       # interference check over the servo travel
+python3 render.py          # images/
+python3 export_viewer.py   # viewer/assembly.json for the 3D viewer
 ```
+
+`viewer/index.html` ([open it on GitHub Pages](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/viewer/)) is an interactive 3D view of the assembly: rotate, hide parts, see-through walls, a section cut, an exploded view, and a servo slider that shows the spring pusher working. Serve the folder (`python3 -m http.server -d hardware/enclosure/viewer`) and open http://localhost:8000; it loads three.js from a CDN.
 
 Everything is set in the `PARAMETERS` block of `geometry.py`: LED offset, button window, button height above the bottom face, spring size, pivot position, and the SG90 dimensions. `make_stl.py` reads the servo angles from `include/config.h`.
 
-The servo and horn sizes were measured from photos of a TowerPro SG90 and its single-arm horn against a ruler, so check them with calipers: `TAB_TO_TOWER` (mounting-tab top face to the top of the gear tower, 9.6 mm), `TOWER_H` (5.6 mm), `HORN_L` and the pocket widths, and `HORN_HUB_ABOVE` (how far the horn's spline sleeve stands below the arm, 2.4 mm). A taller horn moves A and B toward the rib, which leaves 1.5 mm of room. The enclosure depth follows from the horn length.
+The servo and horn sizes were measured from photos of a TowerPro SG90 and its single-arm horn against a ruler, so check them with calipers: `TAB_TO_TOWER` (mounting-tab top face to the top of the gear tower, 9.6 mm), `TOWER_H` (5.6 mm), `HORN_CUT` (13 mm) and the pocket widths, and `HORN_HUB_ABOVE` (how far the horn's spline sleeve stands below the arm, 2.4 mm). A taller horn moves A and B toward the rib, which leaves 1.5 mm of room. The enclosure depth follows from the horn length; `make_stl.py` stops if the cut horn would stick out of part A.
 
 `check_fit.py` voxel-checks a nominal SG90 and D1 mini against the base and lid, and part A and part B against everything at 11 servo angles from rest to pushed. The current design reports all clear. It has not been test-printed.
