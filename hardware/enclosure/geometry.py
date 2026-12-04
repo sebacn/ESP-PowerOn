@@ -49,10 +49,10 @@ def firmware_angles():
 
 # ============================ PARAMETERS ============================
 CL = 0.3                 # general clearance
-PLATE = 2.0              # back plate
-WALL = 2.0
+PLATE = 1.6              # back plate
+WALL = 1.6               # side, top and bottom walls
 # DEPTH (base walls end, lid starts) follows from the horn length, below
-LID_T = 2.0
+LID_T = 1.6
 
 # panel / button / LED
 LED_DX = -10.0           # LED centre relative to button centre
@@ -146,11 +146,12 @@ A_R = R_S + CH_W / 2 + 1.5
 A_REACH = max(A_R, HORN_L + HORN_WALL)                       # part A incl. any horn lobe
 assert HORN_L + HORN_WALL <= A_R + 1e-9, "cut the horn shorter: it would stick out of part A"
 # DEPTH is set below, once the servo and D1 mini are placed
-HUB_R = YC - PLATE - CL - 0.3
+PUSHER_PLATE = 2.0       # back-plate thickness the pusher parts were sized for (a thinner plate only adds clearance)
+HUB_R = YC - PUSHER_PLATE - CL - 0.3
 TAB_DEG = np.degrees(TAB_MM / R_S)
 SPRING_DEG = np.degrees((SPRING_L - PRELOAD) / R_S)
 SPAN = 2 * END_WALL_DEG + TAB_DEG + SPRING_DEG
-LIM = np.degrees(np.arccos(-(YC - PLATE - CL) / A_R))       # |phi| allowed for radius A_R
+LIM = np.degrees(np.arccos(-(YC - PUSHER_PLATE - CL) / A_R))       # |phi| allowed for radius A_R
 _c = (OVERTRAVEL - REST_TO_CONTACT) / 2
 PHI1 = _c - SPAN / 2                                         # A sector, contact pose
 PHI2 = _c + SPAN / 2

@@ -12,8 +12,8 @@ A 3D-printed box for the whole device: a WeMos D1 mini, an SG90 servo, a two-par
 
 | Variant | D1 mini | Outside with lid | Files |
 | --- | --- | --- | --- |
-| Tall (this folder) | above the servo, mounted flipped | 64.5 × 71.9 × 18.5 mm | `stl/`, `images/`, `viewer/` |
-| [Wide](variant_wide/README.md) | right of the servo, 5 mm gap, not flipped | 103.3 × 42.3 × 18.5 mm | `variant_wide/` |
+| Tall (this folder) | above the servo, mounted flipped | 63.7 × 71.5 × 18.1 mm | `stl/`, `images/`, `viewer/` |
+| [Wide](variant_wide/README.md) | right of the servo, 5 mm gap, not flipped | 102.5 × 41.9 × 18.1 mm | `variant_wide/` |
 
 The scripts build the tall variant by default; set `ENCLOSURE_VARIANT=wide` for the wide one. `stl_to_a4.py` makes a 1:1 A4 drawing of a base STL for a paper fit check.
 
@@ -61,7 +61,7 @@ A 0.5 × 6 × 15 spring is roughly 0.4–0.7 N/mm, which gives about 1.2–2 N o
 | `stl/3_pusher_part_A.stl` | 1 | Horn-pocket face on the bed |
 | `stl/4_pusher_part_B.stl` | 1 | Flat face on the bed, tab up |
 
-PETG or PLA, 0.4 mm nozzle, 0.16–0.2 mm layers, 3 walls. No supports are needed (the USB opening and the screw pilots bridge). Parts A and B are meshed from exact distance fields, so their curved and flat faces are smooth, with no voxel steps.
+PETG or PLA, 0.4 mm nozzle, 0.16–0.2 mm layers. The side, top and bottom walls, the back plate and the lid plate are 1.6 mm thick (`WALL`, `PLATE`, `LID_T`), which is 4 perimeters with a 0.4 mm nozzle. No supports are needed (the USB opening and the screw pilots bridge). Parts A and B are meshed from exact distance fields, so their curved and flat faces are smooth, with no voxel steps.
 
 Bought parts:
 
@@ -77,7 +77,7 @@ Bought parts:
 
 | | Position |
 | --- | --- |
-| Outside | 64.5 × 71.9 mm, 18.5 mm deep with the lid (laptop base: 50 mm deep foot). Parts A and B stand up to 5.3 mm out of the lid opening |
+| Outside | 63.7 × 71.5 mm, 18.1 mm deep with the lid (laptop base: 50 mm deep foot). Parts A and B stand up to 5.7 mm out of the lid opening |
 | Button | Centre 5 mm above the bottom face. Window in the back plate 14 × 10 mm (fits a Ø9 round or 13 × 4 oblong button) |
 | LED / photoresistor | 10 mm left of the button centre. Ø3 hole, LDR pocket for a 5 mm head behind it |
 | D1 mini | Top right, mounted **flipped**: ESP-12F, micro-USB and reset button face the back plate, USB still through the right wall. PCB 8 mm off the back plate on four corner supports. The reset button sits on the top edge under a Ø2.4 hole in the top wall: press it with a toothpick or paper clip |

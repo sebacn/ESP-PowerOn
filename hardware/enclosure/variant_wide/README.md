@@ -4,7 +4,7 @@ The same pusher, servo, photoresistor and lid opening as the [main enclosure](..
 
 | | Main (tall) | Wide |
 | --- | --- | --- |
-| Outside, with lid | 64.5 × 71.9 × 18.5 mm | **103.3 × 42.3 × 18.5 mm** |
+| Outside, with lid | 63.7 × 71.5 × 18.1 mm | **102.5 × 41.9 × 18.1 mm** |
 | D1 mini | above the servo, mounted flipped | right of the servo with 5 mm free space, 5 mm below the top wall, not flipped |
 
 **[Interactive 3D view](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/variant_wide/viewer/)**
