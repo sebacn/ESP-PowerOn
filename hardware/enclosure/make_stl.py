@@ -34,8 +34,8 @@ def to_bed(t):
 
 
 def part_a_mesh(res=0.13):
-    lo = (g.X_B0 - 0.5, g.YC - g.A_R - 0.5, g.ZC - g.A_R - 0.5)
-    hi = (g.X_A1 + 0.5, g.YC + g.A_R + 0.5, g.ZC + g.A_R + 0.5)
+    lo = (g.X_B0 - 0.5, g.YC - g.A_REACH - 0.5, g.ZC - g.A_REACH - 0.5)
+    hi = (g.X_A1 + 0.5, g.YC + g.A_REACH + 0.5, g.ZC + g.A_REACH + 0.5)
     return mc_mesh(lambda X, Y, Z: g.part_a(X, Y, Z, 0.0), lo, hi, res)
 
 

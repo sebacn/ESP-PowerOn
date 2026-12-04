@@ -53,7 +53,7 @@ M["base_laptop"] = mesh(base_fn(True), BOX_LO, (g.X_OUT1, g.FOOT_LEN, g.Z_OUT1),
 M["lid"] = mesh(lambda X, Y, Z: g.boxes_in(X, Y, Z, g.lid_boxes()), BOX_LO, BOX_HI, 0.35)
 M["servo"] = mesh(g.servo_model, (g.X_A1, g.SV_Y0, g.TAB_Z0), (g.X_SV_BOTTOM, g.SV_Y1, g.TAB_Z1), 0.4)
 M["d1"] = mesh(g.d1_model, (g.D1_X0, g.D1_PCB_Y - 3, g.D1_Z0), (g.D1_X1 + 0.5, g.D1_PCB_Y + 4.5, g.D1_Z1), 0.3)
-R = max(g.A_R, g.R_TIP) + 3
+R = max(g.A_REACH, g.R_TIP) + 3
 
 
 def mesh_a(alpha, res=0.25):
@@ -102,7 +102,7 @@ for i, (tt, a, b) in enumerate([("Assembled, lid removed - rest", "A_rest", "B_r
     ax = fig.add_subplot(1, 2, i + 1, projection="3d")
     parts = [(M["base"], COL["base"], 0.45), (M["servo"], COL["servo"], 0.85), (M["d1"], COL["d1"], 0.95),
              (M[a], COL["A"], 1.0), (M[b], COL["B"], 1.0)]
-    draw3d(ax, parts, [XL, (-2, 40), (g.Z_OUT0 - 2, g.Z_OUT1 + 2)], (18, 72), tt)
+    draw3d(ax, parts, [XL, (-2, g.DEPTH + 15), (g.Z_OUT0 - 2, g.Z_OUT1 + 2)], (18, 72), tt)
 plt.tight_layout(); plt.savefig(os.path.join(IMG, "render_assembly.png")); plt.close()
 
 # ---------------- exploded ----------------

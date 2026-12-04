@@ -43,7 +43,7 @@ def firmware_angles():
 CL = 0.3                 # general clearance
 PLATE = 2.0              # back plate
 WALL = 2.0
-DEPTH = 25.0             # base walls end here; lid from DEPTH to DEPTH + LID_T
+# DEPTH (base walls end, lid starts) follows from the horn length, below
 LID_T = 2.0
 
 # panel / button / LED
@@ -75,19 +75,24 @@ OVERTRAVEL = 25.0
 B_T = 3.0                # part B plate thickness (x)
 A_T = 10.0               # part A thickness (x)
 BOSS_D = 6.0
-HORN_L, HORN_W, HORN_T = 13.0, 6.4, 1.8   # horn arm pocket (trim the arm to <= 13 mm)
-HORN_HUB_D = 7.6
-HORN_HUB_ABOVE = 2.0     # horn hub height beyond the arm face toward the servo
+# SG90 single-arm horn, used uncut (measured from a photo against a ruler):
+# 16.8 mm hub centre to tip, arm ~5.6 mm wide at the hub and ~3.6 mm at the tip
+HORN_L = 17.2            # pocket length from the hub centre (0.4 clearance)
+HORN_W_HUB, HORN_W_TIP = 6.0, 4.0   # pocket width at the hub and at the tip
+HORN_T = 1.8             # pocket depth (arm thickness ~1.6)
+HORN_HUB_D = 7.8         # hub Ø ~7.4
+HORN_HUB_ABOVE = 2.4     # horn hub (spline sleeve) below the arm, toward the servo
+HORN_WALL = 1.2          # part A wall around the arm
 FINGER_L, BAR_W = 4.5, 4.0
 
-# SG90 (measure yours)
+# SG90 TowerPro (measured from a photo against a ruler; measure yours)
 SV_W, SV_L = 12.2, 23.0
 SV_SHAFT_FROM_END = 5.9
 SV_TAB_EXT = 4.7
-TOWER_H = 4.4            # case top -> gear tower top
-TAB_TO_TOWER = 8.7       # tab top face -> gear tower top
+TOWER_H = 5.6            # case top -> gear tower top
+TAB_TO_TOWER = 9.6       # tab top face -> gear tower top
 TAB_T = 2.5
-SV_DEPTH = 27.1          # case bottom -> gear tower top
+SV_DEPTH = 28.7          # case bottom -> gear tower top
 
 # WeMos D1 mini
 D1_L, D1_W = 34.2, 25.6
@@ -113,6 +118,8 @@ X_B0, X_B1 = -B_T / 2, B_T / 2
 X_A0 = X_B1 + CL
 X_A1 = X_A0 + A_T
 A_R = R_S + CH_W / 2 + 1.5
+A_REACH = max(A_R, HORN_L + HORN_WALL)                       # part A incl. the horn lobe
+DEPTH = float(np.ceil((YC + A_REACH + 1.0) * 2) / 2)
 HUB_R = YC - PLATE - CL - 0.3
 TAB_DEG = np.degrees(TAB_MM / R_S)
 SPRING_DEG = np.degrees((SPRING_L - PRELOAD) / R_S)
@@ -280,8 +287,11 @@ def part_a(X, Y, Z, alpha=0.0):
     hd = np.radians(HORN_DIR)
     along = u * np.cos(hd) + v * np.sin(hd)
     perp = -u * np.sin(hd) + v * np.cos(hd)
+    hw = (HORN_W_HUB + (HORN_W_TIP - HORN_W_HUB) * np.clip(along / HORN_L, 0, 1)) / 2
+    lobe = xin & (along >= 0) & (along <= HORN_L + HORN_WALL) & (np.abs(perp) <= hw + HORN_WALL)
+    body = body | lobe
     horn = (X >= X_A1 - HORN_T) & (((r <= HORN_HUB_D / 2)) |
-                                   ((along >= 0) & (along <= HORN_L) & (np.abs(perp) <= HORN_W / 2)))
+                                   ((along >= 0) & (along <= HORN_L) & (np.abs(perp) <= hw)))
     screw = (X >= X_A1 - 3.2) & (r <= 2.6)
     boss = (X >= X_B0 - 0.2) & (X <= X_A0) & (r <= BOSS_D / 2)
     return (body & ~chan & ~horn & ~screw) | boss
