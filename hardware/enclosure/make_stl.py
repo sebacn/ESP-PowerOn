@@ -51,7 +51,7 @@ def main():
     for name, laptop in (("1_base_panel.stl", False), ("1_base_laptop.stl", True)):
         adds, cuts = g.base_boxes(laptop)
         parts[name] = to_bed(rot_x(mirror_x(box_mesh(adds, cuts)), 90))       # back plate on the bed
-    parts["2_lid.stl"] = to_bed(rot_x(mirror_x(box_mesh(g.lid_boxes(), [])), -90))  # outer face on the bed
+    parts["2_lid.stl"] = to_bed(rot_x(mirror_x(box_mesh(g.lid_boxes(), g.lid_cuts())), -90))  # outer face on the bed
     parts["3_pusher_part_A.stl"] = to_bed(rot_y(mirror_x(part_a_mesh()), -90))     # horn-pocket face on the bed
     parts["4_pusher_part_B.stl"] = to_bed(rot_y(mirror_x(part_b_mesh()), 90))    # flat face on the bed
     for name, t in parts.items():

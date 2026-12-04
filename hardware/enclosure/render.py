@@ -50,7 +50,7 @@ print("meshing for renders...")
 M = {}
 M["base"] = mesh(base_fn(False), BOX_LO, BOX_HI, 0.35)
 M["base_laptop"] = mesh(base_fn(True), BOX_LO, (g.X_OUT1, g.FOOT_LEN, g.Z_OUT1), 0.35)
-M["lid"] = mesh(lambda X, Y, Z: g.boxes_in(X, Y, Z, g.lid_boxes()), BOX_LO, BOX_HI, 0.35)
+M["lid"] = mesh(lambda X, Y, Z: g.boxes_in(X, Y, Z, g.lid_boxes()) & ~g.boxes_in(X, Y, Z, g.lid_cuts()), BOX_LO, BOX_HI, 0.35)
 M["servo"] = mesh(g.servo_model, (g.X_A1, g.SV_Y0, g.TAB_Z0), (g.X_SV_BOTTOM, g.SV_Y1, g.TAB_Z1), 0.4)
 M["d1"] = mesh(g.d1_model, (g.D1_X0, g.D1_PCB_Y - 3, g.D1_Z0), (g.D1_X1 + 0.5, g.D1_PCB_Y + 4.5, g.D1_Z1), 0.3)
 R = max(g.A_REACH, g.R_TIP) + 3
@@ -103,11 +103,11 @@ plt.tight_layout(); plt.savefig(os.path.join(IMG, "render_parts.png")); plt.clos
 
 # ---------------- assembly (lid hidden), rest and pressed ----------------
 fig = plt.figure(figsize=(14, 7.5), dpi=130)
-for i, (tt, a, b) in enumerate([("Assembled, lid removed - rest", "A_rest", "B_rest"),
-                                 ("Pressed - finger on the button, spring compressed", "A_press", "B_press")]):
+for i, (tt, a, b) in enumerate([("Lid removed - rest", "A_rest", "B_rest"),
+                                 ("Lid on, pressed - the pusher stands out of the lid opening", "A_press", "B_press")]):
     ax = fig.add_subplot(1, 2, i + 1, projection="3d")
     parts = [(M["base"], COL["base"], 0.45), (M["servo"], COL["servo"], 0.85), (M["d1"], COL["d1"], 0.95),
-             (M[a], COL["A"], 1.0), (M[b], COL["B"], 1.0)]
+             (M[a], COL["A"], 1.0), (M[b], COL["B"], 1.0)] + ([(M["lid"], COL["lid"], 0.55)] if i else [])
     draw3d(ax, parts, [XL, (-2, g.DEPTH + 15), (g.Z_OUT0 - 2, g.Z_OUT1 + 2)], (18, 72), tt)
 plt.tight_layout(); plt.savefig(os.path.join(IMG, "render_assembly.png")); plt.close()
 
@@ -156,6 +156,9 @@ for ax, (tt, al, be) in zip(axs, poses):
     ax.add_patch(Rectangle((0, g.WIN_H / 2), g.PLATE, g.ZC + R, color="0.7"))
     ax.add_patch(Rectangle((0, g.Z_OUT0), g.PLATE, -g.WIN_H / 2 - g.Z_OUT0, color="0.7"))
     ax.add_patch(Rectangle((13.0, g.Z_OUT0), g.DEPTH + g.LID_T - 13.0, g.WALL, color="0.7"))
+    top = g.ZC + R
+    ax.add_patch(Rectangle((g.DEPTH, g.Z_IN0), g.LID_T, g.ZC - g.OPEN_H - g.Z_IN0, color="#9aa3b8"))
+    ax.add_patch(Rectangle((g.DEPTH, g.ZC + g.OPEN_H), g.LID_T, top - g.ZC - g.OPEN_H, color="#9aa3b8"))
     ys, zs, b = section(g.part_b, 0.0, be)
     ax.contourf(ys, zs, b.T.astype(float), levels=[0.5, 1.5], colors=[COL["B"]], alpha=0.45)
     ax.contour(ys, zs, b.T.astype(float), levels=[0.5], colors=["#4b3fb0"], linewidths=1.0)
@@ -178,6 +181,8 @@ axs[0].annotate("part A (on horn)", (g.YC + 10, g.ZC + 15), color="#c0562a", fon
 axs[0].annotate("part B (finger)", (g.YC + 4, g.ZC - 15), color="#4b3fb0", fontsize=9, weight="bold")
 axs[0].annotate("tab of B", (g.YC + 13, g.ZC - 9), color="#4b3fb0", fontsize=8)
 axs[0].annotate("spring", (g.YC + 13, g.ZC + 3), color=COL["spring"], fontsize=9, weight="bold")
+axs[0].annotate("lid", (g.DEPTH + g.LID_T + 0.5, g.ZC + g.OPEN_H + 8), color="#5b6580", fontsize=9)
+axs[0].annotate("lid opening", (g.DEPTH + g.LID_T + 0.5, g.ZC - g.OPEN_H + 1), color="#5b6580", fontsize=8)
 fig.suptitle("Two-part spring pusher, side section seen from the horn side (A cut through the spring channel, B outline in purple)", fontsize=12)
 plt.subplots_adjust(top=0.85)
 plt.tight_layout(); plt.savefig(os.path.join(IMG, "pusher_mechanism.png")); plt.close()
@@ -189,8 +194,12 @@ def rect(x0, x1, z0, z1, **kw):
 rect(g.X_OUT0, g.X_OUT1, g.Z_OUT0, g.Z_OUT1, fc="0.93", ec="k", lw=1.5)
 rect(g.X_IN0, g.X_IN1, g.Z_IN0, g.Z_IN1, fc="white", ec="0.4", lw=0.8)
 rect(g.D1_X0, g.D1_X1, g.D1_Z0, g.D1_Z1, fc="#cfe8dc", ec=COL["d1"], lw=1.5)
-rect(g.D1_X0 + 3, g.D1_X0 + 27, g.D1_Z0 + 5, g.D1_Z0 + 21, fc="#b9c8c2", ec="0.4", lw=0.8)
-ax.text(g.D1_X0 + 15, g.D1_Z0 + 13, "WeMos D1 mini\n(ESP-12F)", ha="center", va="center", fontsize=10)
+rect(g.D1_X0 + 3, g.D1_X0 + 27, g.D1_Z0 + 4.8, g.D1_Z0 + 20.8, fc="none", ec="0.4", lw=0.8, ls="--")
+ax.text(g.D1_X0 + 15, g.D1_Z0 + 13, "WeMos D1 mini, flipped\n(ESP-12F faces the back plate)", ha="center", va="center", fontsize=9)
+rect(g.RST_X - g.D1_RST_W / 2, g.RST_X + g.D1_RST_W / 2, g.D1_Z1 - 2.5, g.D1_Z1 + 0.5, fc="#222", ec="k")
+rect(g.RST_X - g.RST_HOLE / 2, g.RST_X + g.RST_HOLE / 2, g.Z_IN1, g.Z_OUT1, fc="white", ec="k", lw=0.8)
+ax.annotate("reset: push with a stick\nthrough the top-wall hole", (g.RST_X, g.Z_OUT1), (g.RST_X - 22, g.Z_OUT1 + 5),
+            arrowprops=dict(arrowstyle="->"), fontsize=9, ha="center")
 rect(g.D1_X1 - 5, g.X_OUT1, (g.D1_Z0 + g.D1_Z1) / 2 - 4, (g.D1_Z0 + g.D1_Z1) / 2 + 4, fc="0.6", ec="k")
 ax.annotate("USB", (g.X_OUT1, (g.D1_Z0 + g.D1_Z1) / 2), (g.X_OUT1 + 6, (g.D1_Z0 + g.D1_Z1) / 2 + 6), arrowprops=dict(arrowstyle="->"), fontsize=10)
 rect(g.X_CASE_TOP, g.X_SV_BOTTOM, g.SV_Z0, g.SV_Z1, fc="#c9d3f2", ec=COL["servo"], lw=1.5)
@@ -202,6 +211,8 @@ ax.text((g.X_TAB_TOP + g.X_SV_BOTTOM) / 2 + 1, (g.SV_Z0 + g.SV_Z1) / 2, "SG90", 
 rect(g.X_A0, g.X_A1, g.ZC - g.A_R, g.ZC + g.A_R, fc="#fbd0b8", ec=COL["A"], lw=1.2)
 rect(g.X_B0, g.X_B1, -2, g.ZC + g.A_R, fc="#d3cef7", ec=COL["B"], lw=1.2)
 ax.text(g.X_A0 + 5, g.ZC + g.A_R + 1.5, "pusher A + B", ha="center", fontsize=9)
+rect(g.OPEN_X0, g.OPEN_X1, g.ZC - g.OPEN_H, g.ZC + g.OPEN_H, fc="none", ec="#e2672b", lw=1.4, ls="--")
+ax.text(g.OPEN_X1 + 0.8, g.ZC - g.OPEN_H + 0.5, "lid\nopening", fontsize=8, color="#e2672b")
 rect(-g.WIN_W / 2, g.WIN_W / 2, -g.WIN_H / 2, g.WIN_H / 2, fc="none", ec="k", ls="--")
 ax.add_patch(Circle((0, 0), 4.5, fc="0.3", ec="k")); ax.text(g.WIN_W / 2 + 1, -3.5, "button\n(window 14x10)", fontsize=8)
 o = g.LDR_POCKET / 2 + 1
@@ -223,7 +234,7 @@ dim(g.X_OUT0, g.X_OUT1, f"{g.X_OUT1 - g.X_OUT0:.1f}", g.Z_OUT0 - 15)
 dim(g.Z_OUT0, g.Z_OUT1, f"{g.Z_OUT1 - g.Z_OUT0:.1f}", g.X_OUT0 - 6, horiz=False)
 dim(g.LED_DX, 0, f"{-g.LED_DX:.0f}", -10.5)
 dim(g.Z_OUT0, 0, f"{-g.Z_OUT0:.0f}", g.X_OUT1 + 4, horiz=False)
-ax.set_aspect("equal"); ax.set_xlim(g.X_OUT0 - 22, g.X_OUT1 + 16); ax.set_ylim(g.Z_OUT0 - 18, g.Z_OUT1 + 6)
+ax.set_aspect("equal"); ax.set_xlim(g.X_OUT0 - 22, g.X_OUT1 + 16); ax.set_ylim(g.Z_OUT0 - 18, g.Z_OUT1 + 14)
 ax.set_title(f"Enclosure layout, facing the PC, lid off (mm; depth {g.DEPTH + g.LID_T:.0f} mm)", fontsize=12)
 ax.axis("off")
 plt.tight_layout(); plt.savefig(os.path.join(IMG, "enclosure_layout.png")); plt.close()

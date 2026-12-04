@@ -91,7 +91,7 @@ const PARTS_UI = [
   ['part_b', 'Pusher part B (finger)', '#7b6ff0'], ['spring', 'Spring 0.5×6×15', '#c43c3c'], ['horn', 'Servo horn', '#f4f4f2'],
   ['servo', 'SG90 servo', '#2f56c8'], ['d1', 'WeMos D1 mini', '#1f6a8f'], ['ldr', 'Photoresistor', '#d9b24a'],
   ['c1', 'C1 capacitor', '#2b2b2b'], ['ptc', 'F1 PTC fuse', '#e0b12a'], ['pc', 'PC panel, tape, button, LED', '#5a5d63']];
-const vis = Object.fromEntries(PARTS_UI.map(p => [p[0], p[0] !== 'lid']));
+const vis = Object.fromEntries(PARTS_UI.map(p => [p[0], true]));
 
 const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -274,7 +274,7 @@ async function load() {
     l.querySelector('input').onchange = e => { vis[k] = e.target.checked; applyVis(); };
     $('parts').append(l);
   }
-  $('dims').textContent = `Outside ${meta.size[0]} × ${meta.size[1]} mm, ${meta.size[2]} mm deep. Servo ${meta.rest}° rest → ${meta.push}° pushed: ${meta.rest_to_contact}° to reach the button, ${meta.overtravel}° compressing the spring. Model from the generator; not test-printed.`;
+  $('dims').textContent = `Outside ${meta.size[0]} × ${meta.size[1]} mm, ${meta.size[2]} mm deep; the pusher stands up to ${meta.above_lid} mm out of the lid opening. The D1 mini is flipped: its reset button is under the small hole in the top wall. Servo ${meta.rest}° rest → ${meta.push}° pushed: ${meta.rest_to_contact}° to reach the button, ${meta.overtravel}° compressing the spring. Model from the generator; not test-printed.`;
   $('load').remove();
   applyVis(); applyOpacity($('xr').value); applyCut(100); applyExplode(0); pose(); setView('3D'); resize();
   requestAnimationFrame(animate);

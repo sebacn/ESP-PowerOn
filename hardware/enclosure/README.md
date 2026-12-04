@@ -46,7 +46,7 @@ A 0.5 × 6 × 15 spring is roughly 0.4–0.7 N/mm, which gives about 1.2–2 N o
 | --- | --- | --- |
 | `stl/1_base_panel.stl` | 1 | For a flat front panel (mini-PC). Back plate on the bed |
 | `stl/1_base_laptop.stl` | 1 | Instead of the panel base, for a laptop side edge. Same box with a 50 mm foot taped to the desk |
-| `stl/2_lid.stl` | 1 | Snap-fit lid, outer face on the bed |
+| `stl/2_lid.stl` | 1 | Snap-fit lid with the pusher opening, outer face on the bed |
 | `stl/3_pusher_part_A.stl` | 1 | Horn-pocket face on the bed |
 | `stl/4_pusher_part_B.stl` | 1 | Flat face on the bed, tab up |
 
@@ -66,12 +66,12 @@ Bought parts:
 
 | | Position |
 | --- | --- |
-| Outside | 64.5 × 71.2 mm, 27 mm deep (laptop base: 50 mm deep foot) |
+| Outside | 64.5 × 71.9 mm, 18.5 mm deep with the lid (laptop base: 50 mm deep foot). Parts A and B stand up to 5.3 mm out of the lid opening |
 | Button | Centre 5 mm above the bottom face. Window in the back plate 14 × 10 mm (fits a Ø9 round or 13 × 4 oblong button) |
 | LED / photoresistor | 10 mm left of the button centre. Ø3 hole, LDR pocket for a 5 mm head behind it |
-| D1 mini | Top right, PCB 8 mm off the back plate on four corner supports, micro-USB through the right wall |
+| D1 mini | Top right, mounted **flipped**: ESP-12F, micro-USB and reset button face the back plate, USB still through the right wall. PCB 8 mm off the back plate on four corner supports. The reset button sits on the top edge under a Ø2.4 hole in the top wall: press it with a toothpick or paper clip |
 | SG90 | Bottom right, shaft pointing left, tabs screwed to a mount plate, held by a lid pin |
-| Pusher | Over the button. A rib keeps B on A's boss |
+| Pusher | Over the button. A rib keeps B on A's boss. The lid has an opening the pusher swings through, so the box is only as deep as the servo |
 | C1 | Cradle in the bottom left. C2, F1, R1 and the wires are soldered on wires in the free space |
 
 ## Assemble
@@ -83,8 +83,8 @@ Bought parts:
 5. **Servo into the base.** Slide the servo with A and B into the mount-plate slot from the open front. The tabs sit behind the plate. Screw both tabs to the plate with a short screwdriver.
 6. **Photoresistor.** Push the photoresistor into the pocket next to the button window, head toward the back plate, leads toward the front.
 7. **Wiring** (main README and the D1 mini drawing): servo signal to D5, servo + through F1 to 5V, servo − to G, C1 and C2 across servo 5 V and GND close to the servo, LDR from 3V3 to A0, 10 kΩ from A0 to G. C1 goes in the cradle.
-8. **D1 mini.** Lay the D1 mini on its corner supports with the micro-USB in the right-wall opening.
-9. **Lid.** Snap it on. Its pins hold the D1 mini and the servo down.
+8. **D1 mini.** Turn the D1 mini over (ESP-12F toward the back plate) and lay it on its corner supports with the micro-USB in the right-wall opening and the reset button on the top edge, under the top-wall hole. Solder the wires on the side that faces you.
+9. **Lid.** Snap it on; parts A and B come through its opening. Its pins hold the D1 mini and the servo down. The lip has gaps where the servo and the finger come close to the walls.
 10. **Mount.** Cut the tape out around the button window and the LED hole.
     - Panel base: stick the back plate to the front panel with the button centred in the window.
     - Laptop base: stick the foot to the desk, with the back plate against the laptop edge and the button in the window. A thin strip of tape on the edge helps.

@@ -61,7 +61,7 @@ R = max(g.A_REACH, g.R_TIP) + 3
 for laptop, name in ((False, "base_panel"), (True, "base_laptop")):
     a, c = g.base_boxes(laptop)
     add(name, "Base (laptop, desk foot)" if laptop else "Base (panel)", "static", "#c9c6bd", box_mesh(a, c))
-add("lid", "Lid", "static", "#aeb6c9", box_mesh(g.lid_boxes(), []))
+add("lid", "Lid", "static", "#aeb6c9", box_mesh(g.lid_boxes(), g.lid_cuts()))
 # pusher
 add("part_a", "Part A (on horn)", "A", "#ef8a4a",
     sdf_mesh(lambda X, Y, Z: g.part_a_sdf(X, Y, Z, 0.0), (g.X_B0 - 0.5, g.YC - R, g.ZC - R), (g.X_A1 + 0.5, g.YC + R, g.ZC + R), 0.24))
@@ -96,16 +96,19 @@ box("servo", "SG90 servo", "static", "#2f56c8", g.X_TAB_TOP, g.X_TAB_TOP + g.TAB
 cyl("servo", "SG90 servo", "static", "#2f56c8", "x", (g.YC, g.ZC), g.SV_W / 2 - 0.1, g.X_TOWER, g.X_CASE_TOP)
 cyl("servo", "SG90 servo", "static", "#e9e9e6", "x", (g.YC, g.ZC), 2.35, g.X_A1, g.X_TOWER)
 box("servo", "SG90 servo", "static", "#d18a2c", g.X_SV_BOTTOM - 4, g.X_SV_BOTTOM - 1, g.SV_Y0 + 3, g.SV_Y0 + 6, g.SV_Z0 - 4, g.SV_Z0)
-# D1 mini
+# D1 mini, mounted flipped: ESP-12F, USB and reset button face the back plate
 mz = (g.D1_Z0 + g.D1_Z1) / 2
-box("d1", "WeMos D1 mini", "static", "#1f6a8f", g.D1_X0, g.D1_X1, g.D1_PCB_Y, g.D1_PCB_Y + g.D1_PCB_T, g.D1_Z0, g.D1_Z1)
-box("d1", "WeMos D1 mini", "static", "#b9bec4", g.D1_X0 + 3, g.D1_X0 + 19, g.D1_PCB_Y + 1, g.D1_PCB_Y + 4.2, g.D1_Z0 + 4.8, g.D1_Z0 + 20.8, metal=0.6)
-box("d1", "WeMos D1 mini", "static", "#3c4a3a", g.D1_X0 + 19, g.D1_X0 + 27, g.D1_PCB_Y + 1, g.D1_PCB_Y + 1.8, g.D1_Z0 + 4.8, g.D1_Z0 + 20.8)
-box("d1", "WeMos D1 mini", "static", "#8d9096", g.D1_X1 - 5.5, g.D1_X1 + 0.5, g.D1_PCB_Y - 3, g.D1_PCB_Y, mz - 4, mz + 4, metal=0.6)
-box("d1", "WeMos D1 mini", "static", "#222222", g.D1_X0 + 8, g.D1_X0 + 18, g.D1_PCB_Y - 1.6, g.D1_PCB_Y, g.D1_Z0 + 8, g.D1_Z0 + 14)
+P0, P1 = g.D1_PCB_Y, g.D1_PCB_Y + g.D1_PCB_T
+box("d1", "WeMos D1 mini (flipped)", "static", "#1f6a8f", g.D1_X0, g.D1_X1, P0, P1, g.D1_Z0, g.D1_Z1)
+box("d1", "ESP-12F (faces the back plate)", "static", "#b9bec4", g.D1_X0 + 3, g.D1_X0 + 19, P0 - 3.2, P0, g.D1_Z0 + 4.8, g.D1_Z0 + 20.8, metal=0.6)
+box("d1", "ESP-12F antenna", "static", "#3c4a3a", g.D1_X0 + 19, g.D1_X0 + 27, P0 - 0.8, P0, g.D1_Z0 + 4.8, g.D1_Z0 + 20.8)
+box("d1", "micro-USB", "static", "#8d9096", g.D1_X1 - 5.5, g.D1_X1 + 0.5, P0 - 3, P0, mz - 4, mz + 4, metal=0.6)
+box("d1", "Reset button (push through the top-wall hole)", "static", "#111111", g.RST_X - g.D1_RST_W / 2, g.RST_X + g.D1_RST_W / 2,
+    P0 - g.D1_RST_T, P0, g.D1_Z1 - 2.5, g.D1_Z1 + 0.5)
+box("d1", "CH340 (faces the lid)", "static", "#222222", g.D1_X0 + 10, g.D1_X0 + 20, P1, P1 + 1.6, g.D1_Z0 + 8, g.D1_Z0 + 14)
 for i in range(8):
     for zz in (g.D1_Z0 + 1.3, g.D1_Z1 - 1.3):
-        cyl("d1", "WeMos D1 mini", "static", "#d4af37", "y", (g.D1_X0 + 4.3 + i * 2.54, zz), 0.7, g.D1_PCB_Y - 0.05, g.D1_PCB_Y + 1.05, metal=0.8)
+        cyl("d1", "WeMos D1 mini pin", "static", "#d4af37", "y", (g.D1_X0 + 4.3 + i * 2.54, zz), 0.7, P0 - 0.05, P1 + 0.05, metal=0.8)
 # photoresistor, C1, PTC, wires hint
 cyl("ldr", "Photoresistor", "static", "#d9b24a", "y", (g.LED_DX, 0.0), 2.5, g.PLATE, g.PLATE + 3.5)
 for dx in (-1.2, 1.2):
@@ -127,7 +130,7 @@ meta = dict(
     rest=g.REST_ANGLE, push=g.PUSH_ANGLE, rest_to_contact=g.REST_TO_CONTACT, overtravel=g.OVERTRAVEL,
     r_tip=g.R_TIP, tip_gap_rest=round(float(9.3), 1),
     size=[round(g.X_OUT1 - g.X_OUT0, 1), round(g.Z_OUT1 - g.Z_OUT0, 1), round(g.DEPTH + g.LID_T, 1)],
-    depth=g.DEPTH, foot=g.FOOT_LEN,
+    depth=g.DEPTH, foot=g.FOOT_LEN, above_lid=round(max(0.0, g.YC + g.A_REACH - g.DEPTH - g.LID_T), 1),
 )
 with open(os.path.join(OUT, "assembly.json"), "w") as f:
     json.dump(dict(meta=meta, parts=parts, prims=prims), f, separators=(",", ":"))
