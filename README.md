@@ -154,6 +154,16 @@ The schematic calls out anything the firmware does not name:
 
 With the LED off and on, compare the `adc` field from `/api/status` and set `kPowerOnThreshold` in `include/config.h` between those two values. If a brighter LED makes the reading fall, set `kPowerOnWhenAbove` to `false` or swap the photoresistor and the 10 kΩ resistor. Starting servo angles are `kDefaultRestAngle` and `kDefaultPushAngle`; the settings page stores the angles actually used. The clock uses the POSIX timezone in `kTimeZone` (`UTC0` by default).
 
+## Enclosure
+
+[hardware/enclosure](hardware/enclosure/README.md) is a 3D-printed box that holds the D1 mini, the SG90, the pusher, and the photoresistor. Its back is taped to the PC front panel over the power button, and the photoresistor looks through a hole at the power LED, 10 mm left of the button. There are two bases: one for a flat front panel (mini-PC), and one with a foot taped to the desk for a laptop side edge.
+
+The pusher has two parts with one pen spring between them. Part A is on the servo horn; part B carries the finger and is driven through the spring, so the servo cannot press harder than the spring allows. Release pulls B back directly. `hardware/enclosure/make_stl.py` reads `kDefaultRestAngle` (70) and `kDefaultPushAngle` (20) from `include/config.h`: 25° to reach the button, then 25° of spring compression.
+
+[![Enclosure layout](hardware/enclosure/images/enclosure_layout.png)](hardware/enclosure/README.md)
+
+[![Pusher at rest, contact and pressed](hardware/enclosure/images/pusher_mechanism.png)](hardware/enclosure/README.md)
+
 ## Open in VS Code with PlatformIO
 
 1. Install [VS Code](https://code.visualstudio.com/) and the [PlatformIO IDE](https://platformio.org/install/ide?install=vscode) extension.
@@ -223,6 +233,10 @@ A0 is the only ADC. The ESP-12F pin is 10-bit and 0–1 V. A D1 mini puts a divi
 
 The D1 mini sheet is [docs/schematic-d1mini.pdf](docs/schematic-d1mini.pdf), linked beside the ESP32 schematic above.
 
+Board reference, top view with the pins this project uses (source: [docs/d1_mini_pinout.py](docs/d1_mini_pinout.py)):
+
+![WeMos D1 mini ESP8266-12F pinout](docs/d1-mini-pinout.png)
+
 MQTT over WSS on this board cannot load the ESP32 CA bundle. The socket is checked against the ISRG Root X1 and X2 certificates and the Google Trust Services roots R1–R4, which cover typical Cloudflare edge certificates. A private CA will not verify. HTTPS uses BearSSL with the certificate uploaded on the settings page.
 
 ## Project layout
@@ -241,6 +255,8 @@ MQTT over WSS on this board cannot load the ESP32 CA bundle. The socket is check
 | `docs/schematic.pdf` | ESP32 Dev Module wiring |
 | `docs/schematic_d1mini.py` | D1 mini schematic source |
 | `docs/schematic-d1mini.pdf` | D1 mini wiring: D-pins, GPIO numbers, micro-USB power |
+| `hardware/enclosure/` | 3D-printed enclosure and two-part spring pusher: STL files, generator, fit check, drawings |
+| `docs/d1_mini_pinout.py` | D1 mini pinout drawing, `docs/d1-mini-pinout.png` |
 | `lib/` | Local libraries, if you add any |
 | `test/` | PlatformIO tests, if you add any |
 

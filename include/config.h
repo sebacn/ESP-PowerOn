@@ -44,8 +44,14 @@ constexpr char kDeviceModel[] = "D1 mini";
 constexpr int kServoPin = 18;
 constexpr char kDeviceModel[] = "ESP32";
 #endif
-constexpr int kDefaultRestAngle = 20;
-constexpr int kDefaultPushAngle = 70;
+// hardware/enclosure reads the two default angles below. Its pusher presses
+// when the servo turns clockwise seen from the horn, which on a typical SG90
+// is a smaller angle: 70 -> 20 is 25 degrees to reach the button plus 25
+// degrees of spring compression. Re-run hardware/enclosure/make_stl.py after
+// changing them, and swap them on the Settings page if your servo turns the
+// other way (the finger moves away from the button on Enable PC).
+constexpr int kDefaultRestAngle = 70;
+constexpr int kDefaultPushAngle = 20;
 constexpr int kDefaultPushSeconds = 1;
 constexpr int kMinPushSeconds = 1;
 constexpr int kMaxPushSeconds = 30;
