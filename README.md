@@ -156,13 +156,37 @@ With the LED off and on, compare the `adc` field from `/api/status` and set `kPo
 
 ## Enclosure
 
-[hardware/enclosure](hardware/enclosure/README.md) is a 3D-printed box that holds the D1 mini, the SG90, the pusher, and the photoresistor. Its back is taped to the PC front panel over the power button, and the photoresistor looks through a hole at the power LED, 10 mm left of the button. There are two bases: one for a flat front panel (mini-PC), and one with a foot taped to the desk for a laptop side edge. The box is 18.5 mm deep: the pusher swings through an opening in the lid. A [wide variant](hardware/enclosure/variant_wide/README.md) puts the D1 mini beside the servo instead of above it (103.3 × 42.3 mm instead of 64.5 × 71.9 mm), with its own [3D view](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/variant_wide/viewer/). The D1 mini is mounted flipped, so its reset button can be pressed with a stick through a hole in the top wall.
+[hardware/enclosure](hardware/enclosure/README.md) is a 3D-printed box that holds the D1 mini, the SG90, the pusher, and the photoresistor. Its back is taped to the PC front panel over the power button, and the photoresistor looks through a hole at the power LED, 10 mm left of the button. Each variant has two bases: one for a flat front panel (mini-PC), and one with a foot taped to the desk for a laptop side edge. The pusher swings through an opening in the lid, so the box is only 18.5 mm deep.
 
-The pusher has two parts with one pen spring between them. Part A is on the servo horn; part B carries the finger and is driven through the spring, so the servo cannot press harder than the spring allows. Release pulls B back directly. `hardware/enclosure/make_stl.py` reads `kDefaultRestAngle` (70) and `kDefaultPushAngle` (20) from `include/config.h`: 25° to reach the button, then 25° of spring compression.
+### Two variants
 
-**[Open the interactive 3D view of the assembly](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/viewer/)**: rotate it, hide parts, see through the walls, cut a section, explode it, and move the servo to watch the pusher work.
+The pusher, servo, photoresistor, lid opening, and button and LED positions are the same in both. They differ in where the D1 mini goes:
 
-[![Enclosure layout](hardware/enclosure/images/enclosure_layout.png)](hardware/enclosure/README.md)
+| | Tall | Wide |
+| --- | --- | --- |
+| Outside (with lid) | 64.5 × 71.9 × 18.5 mm | 103.3 × 42.3 × 18.5 mm |
+| D1 mini | Above the servo, mounted flipped (ESP-12F, USB and reset button toward the back plate) | 5 mm right of the servo and 5 mm below the top wall, not flipped (CH340, USB and reset button toward the lid) |
+| Reset button | Under a Ø2.4 hole in the top wall, 0.5 mm below it | Under a Ø2.4 hole in the top wall, about 4.5 mm below it |
+| Micro-USB opening (right wall) | 12 mm high × 11 mm, centre 56.1 mm above the bottom | 12 mm high × 9.5 mm, centre 22.5 mm above the bottom |
+| Interactive 3D view | [Open](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/viewer/) | [Open](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/variant_wide/viewer/) |
+| Files and build notes | [hardware/enclosure](hardware/enclosure/README.md) | [hardware/enclosure/variant_wide](hardware/enclosure/variant_wide/README.md) |
+| 1:1 A4 fit-check drawing | Make one with `stl_to_a4.py` | [base_panel_wide_1to1_A4.pdf](hardware/enclosure/variant_wide/drawings/base_panel_wide_1to1_A4.pdf) |
+
+The 3D views rotate, hide parts, see through the walls, cut a section, explode the assembly, and move the servo to show the pusher working.
+
+**Tall variant**
+
+[![Tall enclosure layout](hardware/enclosure/images/enclosure_layout.png)](hardware/enclosure/README.md)
+
+**Wide variant**
+
+[![Wide enclosure layout](hardware/enclosure/variant_wide/images/enclosure_layout.png)](hardware/enclosure/variant_wide/README.md)
+
+[![Wide enclosure assembly](hardware/enclosure/variant_wide/images/render_assembly.png)](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/variant_wide/viewer/)
+
+### Pusher
+
+The pusher has two parts with one pen spring between them. Part A is on the servo horn; part B carries the finger and is driven through the spring, so the servo cannot press harder than the spring allows. Release pulls B back directly. `hardware/enclosure/make_stl.py` reads `kDefaultRestAngle` (70) and `kDefaultPushAngle` (20) from `include/config.h`: 25° to reach the button, then 25° of spring compression. `ENCLOSURE_VARIANT=wide` builds the wide variant; the default is tall.
 
 [![Pusher at rest, contact and pressed](hardware/enclosure/images/pusher_mechanism.png)](hardware/enclosure/README.md)
 
@@ -258,6 +282,8 @@ MQTT over WSS on this board cannot load the ESP32 CA bundle. The socket is check
 | `docs/schematic_d1mini.py` | D1 mini schematic source |
 | `docs/schematic-d1mini.pdf` | D1 mini wiring: D-pins, GPIO numbers, micro-USB power |
 | `hardware/enclosure/` | 3D-printed enclosure and two-part spring pusher: STL files, generator, fit check, drawings |
+| `hardware/enclosure/variant_wide/` | Wide enclosure variant (D1 mini beside the servo): STL files, drawings, 1:1 A4 PDF, 3D viewer |
+| `hardware/enclosure/stl_to_a4.py` | 1:1 A4 black-and-white top view of a base STL, for a paper fit check |
 | `docs/d1_mini_pinout.py` | D1 mini pinout drawing, `docs/d1-mini-pinout.png` |
 | `lib/` | Local libraries, if you add any |
 | `test/` | PlatformIO tests, if you add any |
