@@ -44,6 +44,9 @@ constexpr char kDeviceModel[] = "D1 mini";
 constexpr int kServoPin = 18;
 constexpr char kDeviceModel[] = "ESP32";
 #endif
+// hardware/pusher/make_pusher.py reads the two default angles below. With its
+// 12-tooth pinion, 20 -> 70 degrees moves the rack 5.24 mm; a larger angle
+// moves the rack toward the button. Re-run the script after changing them.
 constexpr int kDefaultRestAngle = 20;
 constexpr int kDefaultPushAngle = 70;
 constexpr int kDefaultPushSeconds = 1;
