@@ -1,0 +1,338 @@
+"""
+ESP-PowerOn enclosure and two-part spring pusher: shared geometry.
+
+Units: mm.  Design frame, as seen standing in front of the PC:
+  x       horizontal, +x to YOUR right (USB side)
+  y = 0   back face of the enclosure, taped to the PC front panel; +y toward you
+  z       vertical, z = 0 at the button centre
+This frame is left-handed, so make_stl.py mirrors x when it writes the STL
+files; drawings in the design frame are what you see facing the PC.
+The button is at (x, z) = (0, 0); the power LED is LED_DX to its left.
+
+The SG90 sits right of the pusher with its shaft pointing left, parallel to
+the panel.  Part A is fixed to the servo horn.  Part B carries the finger and
+turns on A's boss.  One pen spring sits in an arc channel in A, between A's
+end wall E1 and B's tab; A's other end wall E2 drags B back on release.
+In the pusher plane (u, v) = (y - YC, z - ZC) the finger presses when the
+parts turn clockwise as seen from the horn side.  A typical SG90 turns
+counter-clockwise for a larger angle, so the firmware defaults are rest 70,
+push 20 (include/config.h).
+
+Everything below PARAMETERS can be changed and the parts regenerated.
+"""
+import os
+import re
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def firmware_angles():
+    """kDefaultRestAngle / kDefaultPushAngle from include/config.h (fallback 70 / 20)."""
+    path = os.path.join(HERE, "..", "..", "include", "config.h")
+    try:
+        txt = open(path).read()
+        rest = int(re.search(r"kDefaultRestAngle\s*=\s*(\d+)", txt).group(1))
+        push = int(re.search(r"kDefaultPushAngle\s*=\s*(\d+)", txt).group(1))
+        return rest, push
+    except (OSError, AttributeError):
+        return 70, 20
+
+
+# ============================ PARAMETERS ============================
+CL = 0.3                 # general clearance
+PLATE = 2.0              # back plate
+WALL = 2.0
+DEPTH = 25.0             # base walls end here; lid from DEPTH to DEPTH + LID_T
+LID_T = 2.0
+
+# panel / button / LED
+LED_DX = -10.0           # LED centre relative to button centre
+BTN_TOP_Y = 0.0          # button top relative to the enclosure back face
+                         # (tape ~1 mm thick, button sticks out ~1 mm -> 0)
+WIN_W, WIN_H = 14.0, 10.0  # back-plate window around the button (fits Ø9 round and 13x4 oblong)
+BTN_ABOVE_FLOOR = 5.0    # button centre above the enclosure bottom face (laptop: above the desk)
+LED_HOLE = 3.0
+LDR_POCKET = 5.4         # GL5528 head Ø5
+
+# pivot (servo shaft) in the pusher plane
+YC, ZC = 9.0, 20.0
+
+# spring: MACSEO set, wire x OD x free length
+SPRING_WIRE, SPRING_OD, SPRING_L = 0.5, 6.0, 15.0
+PRELOAD = 2.0            # spring compression at rest
+R_S = 10.0               # arc channel mean radius
+CH_W = SPRING_OD + 0.6   # channel radial width
+CH_D = SPRING_OD + 0.8   # channel depth (axial)
+END_WALL_DEG = 12.0
+TAB_MM = 4.0             # tab length along the arc
+
+# servo travel split: last OVERTRAVEL degrees compress the spring
+REST_ANGLE, PUSH_ANGLE = firmware_angles()
+OVERTRAVEL = 25.0
+
+# parts
+B_T = 3.0                # part B plate thickness (x)
+A_T = 10.0               # part A thickness (x)
+BOSS_D = 6.0
+HORN_L, HORN_W, HORN_T = 13.0, 6.4, 1.8   # horn arm pocket (trim the arm to <= 13 mm)
+HORN_HUB_D = 7.6
+HORN_HUB_ABOVE = 2.0     # horn hub height beyond the arm face toward the servo
+FINGER_L, BAR_W = 4.5, 4.0
+
+# SG90 (measure yours)
+SV_W, SV_L = 12.2, 23.0
+SV_SHAFT_FROM_END = 5.9
+SV_TAB_EXT = 4.7
+TOWER_H = 4.4            # case top -> gear tower top
+TAB_TO_TOWER = 8.7       # tab top face -> gear tower top
+TAB_T = 2.5
+SV_DEPTH = 27.1          # case bottom -> gear tower top
+
+# WeMos D1 mini
+D1_L, D1_W = 34.2, 25.6
+D1_PCB_Y = 8.0           # bottom face of the PCB above the enclosure back face
+D1_PCB_T = 1.0
+
+# laptop foot
+FOOT_LEN = 50.0
+# ====================================================================
+
+TRAVEL = abs(PUSH_ANGLE - REST_ANGLE)
+SERVO_DIR = 1 if PUSH_ANGLE > REST_ANGLE else -1
+
+
+def servo_angle_at(alpha):
+    """Servo angle for part A pose alpha (rest = REST_TO_CONTACT, contact = 0)."""
+    return REST_ANGLE + SERVO_DIR * (REST_TO_CONTACT - alpha)
+REST_TO_CONTACT = TRAVEL - OVERTRAVEL
+assert REST_TO_CONTACT >= 15, "servo travel too small for the overtravel"
+
+# ---- derived pusher layout ----
+X_B0, X_B1 = -B_T / 2, B_T / 2
+X_A0 = X_B1 + CL
+X_A1 = X_A0 + A_T
+A_R = R_S + CH_W / 2 + 1.5
+HUB_R = YC - PLATE - CL - 0.3
+TAB_DEG = np.degrees(TAB_MM / R_S)
+SPRING_DEG = np.degrees((SPRING_L - PRELOAD) / R_S)
+SPAN = 2 * END_WALL_DEG + TAB_DEG + SPRING_DEG
+LIM = np.degrees(np.arccos(-(YC - PLATE - CL) / A_R))       # |phi| allowed for radius A_R
+_c = (OVERTRAVEL - REST_TO_CONTACT) / 2
+PHI1 = _c - SPAN / 2                                         # A sector, contact pose
+PHI2 = _c + SPAN / 2
+assert PHI1 - OVERTRAVEL >= -LIM and PHI2 + REST_TO_CONTACT <= LIM, "spring sector does not fit"
+TAB0 = PHI1 + END_WALL_DEG + 0.5
+TAB1 = PHI1 + END_WALL_DEG + TAB_DEG
+E1 = PHI2 - END_WALL_DEG
+HORN_DIR = (PHI1 + PHI2) / 2
+COVER0, COVER1 = PHI1 - OVERTRAVEL - 5, PHI2 + 3
+
+# contact geometry: finger tip touches the button top
+TIP = np.array([BTN_TOP_Y - YC, 0.0 - ZC])
+P_ELBOW = TIP + np.array([FINGER_L, 0.0])
+R_TIP = float(np.hypot(*TIP))
+
+SPRING_MAX_COMP = PRELOAD + R_S * np.radians(OVERTRAVEL)
+SPRING_MIN_LEN = SPRING_L - SPRING_MAX_COMP
+
+# ---- servo placement ----
+X_TOWER = X_A1 + HORN_HUB_ABOVE
+X_CASE_TOP = X_TOWER + TOWER_H
+X_TAB_TOP = X_TOWER + TAB_TO_TOWER
+X_SV_BOTTOM = X_TOWER + SV_DEPTH
+SV_Y0, SV_Y1 = YC - SV_W / 2, YC + SV_W / 2
+SV_Z1 = ZC + SV_SHAFT_FROM_END
+SV_Z0 = SV_Z1 - SV_L
+TAB_Z0, TAB_Z1 = SV_Z0 - SV_TAB_EXT, SV_Z1 + SV_TAB_EXT
+
+# ---- enclosure box ----
+Z_OUT0 = -BTN_ABOVE_FLOOR
+Z_IN0 = Z_OUT0 + WALL
+X_IN0 = LED_DX - 7.0
+X_IN1 = X_SV_BOTTOM + 0.6
+D1_X1 = X_IN1 - 0.2
+D1_X0 = D1_X1 - D1_L
+D1_Z0 = max(ZC + A_R, TAB_Z1) + 3.5
+D1_Z1 = D1_Z0 + D1_W
+Z_IN1 = D1_Z1 + 0.3
+X_OUT0, X_OUT1 = X_IN0 - WALL, X_IN1 + WALL
+Z_OUT1 = Z_IN1 + WALL
+assert TAB_Z0 > Z_IN0 + 0.2, "servo tab hits the floor"
+
+# C1 cradle (Ø10 x 17 capacitor lying along z)
+C1_X = LED_DX
+C1_Z0, C1_Z1 = 8.0, 30.0
+
+
+def boxes_in(X, Y, Z, bs):
+    m = np.zeros(np.broadcast(X, Y, Z).shape, bool)
+    for b in bs:
+        m |= (X > b[0]) & (X < b[1]) & (Y > b[2]) & (Y < b[3]) & (Z > b[4]) & (Z < b[5])
+    return m
+
+
+# ============================ BASE ============================
+def base_boxes(laptop=False):
+    adds = [
+        (X_OUT0, X_OUT1, 0, PLATE, Z_OUT0, Z_OUT1),                    # back plate
+        (X_OUT0, X_IN0, 0, DEPTH, Z_OUT0, Z_OUT1),                     # left wall
+        (X_IN1, X_OUT1, 0, DEPTH, Z_OUT0, Z_OUT1),                     # right wall
+        (X_OUT0, X_OUT1, 0, DEPTH + LID_T, Z_OUT0, Z_IN0),             # floor (lid sits on its front edge)
+        (X_OUT0, X_OUT1, 0, DEPTH, Z_IN1, Z_OUT1),                     # top
+    ]
+    # servo mount plate: two blocks above / below the servo body, tabs bear on +x face
+    px0, px1 = X_TAB_TOP - 3.0, X_TAB_TOP
+    adds += [(px0, px1, PLATE, 20.0, Z_IN0, SV_Z0 - 0.2),
+             (px0, px1, PLATE, 20.0, SV_Z1 + 0.2, TAB_Z1 + 2.0)]
+    # thrust rib keeps part B on A's boss
+    adds += [(X_B0 - 2.5, X_B0 - 1.5, PLATE, YC + 4, ZC - 6, ZC + 6)]
+    # LDR pocket over the LED hole
+    o = LDR_POCKET / 2 + 1.0
+    adds += [(LED_DX - o, LED_DX + o, PLATE, 9.0, -o, o)]
+    # D1 mini: corner supports (PCB rests on them) and edge locators
+    s = 2.2
+    for cx, sx in ((D1_X0, 1), (D1_X1, -1)):
+        for cz, sz in ((D1_Z0, 1), (D1_Z1, -1)):
+            xs = sorted((cx, cx + sx * s)); zs = sorted((cz, cz + sz * s))
+            adds.append((xs[0], xs[1], PLATE, D1_PCB_Y, zs[0], zs[1]))
+            lz = sorted((cz - sz * 0.3, cz - sz * 1.8))           # locator outside the z edge
+            adds.append((xs[0], xs[1], PLATE, D1_PCB_Y + D1_PCB_T + 1.5, lz[0], lz[1]))
+    lx = sorted((D1_X0 - 0.3, D1_X0 - 1.8))                         # locator outside the left edge
+    adds.append((lx[0], lx[1], PLATE, D1_PCB_Y + D1_PCB_T + 1.5, D1_Z0 + 6, D1_Z1 - 6))
+    # C1 cradle: two U-clips
+    for zc in (C1_Z0 + 3, C1_Z1 - 3):
+        adds += [(C1_X - 6.0, C1_X - 5.2, PLATE, PLATE + 7, zc - 1.5, zc + 1.5),
+                 (C1_X + 5.2, C1_X + 6.0, PLATE, PLATE + 7, zc - 1.5, zc + 1.5),
+                 (C1_X - 6.0, C1_X + 6.0, PLATE, PLATE + 1, zc - 1.5, zc + 1.5)]
+    if laptop:
+        adds += [(X_OUT0, X_OUT1, 0, FOOT_LEN, Z_OUT0, Z_IN0)]       # desk foot
+    cuts = [
+        (-WIN_W / 2, WIN_W / 2, -1, PLATE + 0.01, -WIN_H / 2, WIN_H / 2),        # button window
+        (-3.5, 3.5, PLATE - 0.01, 13.0, Z_OUT0 - 1, Z_IN0 + 0.01),             # finger slot in floor
+        (LED_DX - LED_HOLE / 2, LED_DX + LED_HOLE / 2, -1, PLATE + 0.01, -LED_HOLE / 2, LED_HOLE / 2),
+        (LED_DX - LDR_POCKET / 2, LED_DX + LDR_POCKET / 2, PLATE - 0.01, 10, -LDR_POCKET / 2, LDR_POCKET / 2),
+        # USB opening in the right wall (covers either side of the PCB)
+        (X_IN1 - 0.1, X_OUT1 + 1, D1_PCB_Y - 4.0, D1_PCB_Y + 6.0, (D1_Z0 + D1_Z1) / 2 - 6, (D1_Z0 + D1_Z1) / 2 + 6),
+        # servo tab screw pilots (through the mount plate along x)
+        (X_TAB_TOP - 3.1, X_TAB_TOP + 0.1, YC - 0.8, YC + 0.8, (SV_Z0 + TAB_Z0) / 2 - 0.8, (SV_Z0 + TAB_Z0) / 2 + 0.8),
+        (X_TAB_TOP - 3.1, X_TAB_TOP + 0.1, YC - 0.8, YC + 0.8, (SV_Z1 + TAB_Z1) / 2 - 0.8, (SV_Z1 + TAB_Z1) / 2 + 0.8),
+    ]
+    cuts += snap_grooves()
+    return adds, cuts
+
+
+def snap_grooves():
+    g = []
+    y0, y1 = DEPTH - 3.2, DEPTH - 1.6
+    zm = (Z_IN0 + Z_IN1) / 2
+    xm = (X_IN0 + X_IN1) / 2
+    for zc in (zm - 15, zm + 15):
+        g += [(X_IN0 - 0.6, X_IN0 + 0.01, y0, y1, zc - 5, zc + 5),
+              (X_IN1 - 0.01, X_IN1 + 0.6, y0, y1, zc - 5, zc + 5)]
+    for xc in (xm - 15, xm + 15):
+        g += [(xc - 5, xc + 5, y0, y1, Z_IN0 - 0.6, Z_IN0 + 0.01),
+              (xc - 5, xc + 5, y0, y1, Z_IN1 - 0.01, Z_IN1 + 0.6)]
+    return g
+
+
+# ============================ LID ============================
+def lid_boxes():
+    t, ins = 1.2, 0.25
+    li0, li1, lz0, lz1 = X_IN0 + ins, X_IN1 - ins, Z_IN0 + ins, Z_IN1 - ins
+    ly0 = DEPTH - 4.0
+    adds = [(X_OUT0, X_OUT1, DEPTH, DEPTH + LID_T, Z_IN0, Z_OUT1),
+            (li0, li0 + t, ly0, DEPTH, lz0, lz1), (li1 - t, li1, ly0, DEPTH, lz0, lz1),
+            (li0, li1, ly0, DEPTH, lz0, lz0 + t), (li0, li1, ly0, DEPTH, lz1 - t, lz1)]
+    # snap bumps on the outside of the lip
+    yb0, yb1 = DEPTH - 3.0, DEPTH - 1.8
+    zm = (Z_IN0 + Z_IN1) / 2; xm = (X_IN0 + X_IN1) / 2
+    for zc in (zm - 15, zm + 15):
+        adds += [(li0 - 0.45, li0, yb0, yb1, zc - 4, zc + 4), (li1, li1 + 0.45, yb0, yb1, zc - 4, zc + 4)]
+    for xc in (xm - 15, xm + 15):
+        adds += [(xc - 4, xc + 4, yb0, yb1, lz0 - 0.45, lz0), (xc - 4, xc + 4, yb0, yb1, lz1, lz1 + 0.45)]
+    # hold-down pins: D1 mini corners and servo body
+    s = 2.0
+    for cx in (D1_X0 + 0.3, D1_X1 - 0.3 - s):
+        for cz in (D1_Z0 + 0.3, D1_Z1 - 0.3 - s):
+            adds.append((cx, cx + s, D1_PCB_Y + D1_PCB_T + 0.1, DEPTH, cz, cz + s))
+    sx = (X_TAB_TOP + TAB_T + X_SV_BOTTOM) / 2
+    adds.append((sx - 1.5, sx + 1.5, SV_Y1 + 0.2, DEPTH, SV_Z0 + 4, SV_Z0 + 7))
+    return adds
+
+
+# ============================ PART A / PART B ============================
+def _polar(Y, Z, angle_deg):
+    """(u, v) of world points in a part frame rotated by angle (CCW in u, v)."""
+    a = np.radians(angle_deg)
+    u, v = Y - YC, Z - ZC
+    c, s = np.cos(a), np.sin(a)
+    ur, vr = c * u + s * v, -s * u + c * v
+    return ur, vr, np.hypot(ur, vr), np.degrees(np.arctan2(vr, ur))
+
+
+def part_a(X, Y, Z, alpha=0.0):
+    u, v, r, phi = _polar(Y, Z, alpha)
+    xin = (X >= X_A0) & (X <= X_A1)
+    body = xin & ((r <= HUB_R) | ((r <= A_R) & (phi >= PHI1) & (phi <= PHI2)))
+    chan = (X <= X_A0 + CH_D) & (r >= R_S - CH_W / 2) & (r <= R_S + CH_W / 2) & \
+           (phi >= PHI1 + END_WALL_DEG) & (phi <= E1)
+    hd = np.radians(HORN_DIR)
+    along = u * np.cos(hd) + v * np.sin(hd)
+    perp = -u * np.sin(hd) + v * np.cos(hd)
+    horn = (X >= X_A1 - HORN_T) & (((r <= HORN_HUB_D / 2)) |
+                                   ((along >= 0) & (along <= HORN_L) & (np.abs(perp) <= HORN_W / 2)))
+    screw = (X >= X_A1 - 3.2) & (r <= 2.6)
+    boss = (X >= X_B0 - 0.2) & (X <= X_A0) & (r <= BOSS_D / 2)
+    return (body & ~chan & ~horn & ~screw) | boss
+
+
+def _capsule(u, v, p, q, rad):
+    p, q = np.asarray(p, float), np.asarray(q, float)
+    d = q - p
+    t = np.clip(((u - p[0]) * d[0] + (v - p[1]) * d[1]) / (d @ d), 0, 1)
+    return (u - p[0] - t * d[0]) ** 2 + (v - p[1] - t * d[1]) ** 2 <= rad ** 2
+
+
+def part_b(X, Y, Z, beta=0.0):
+    u, v, r, phi = _polar(Y, Z, beta)
+    xin = (X >= X_B0) & (X <= X_B1)
+    plate = (r <= HUB_R + 0.3) | ((r <= A_R) & (phi >= COVER0) & (phi <= COVER1))
+    arm = _capsule(u, v, (0, 0), P_ELBOW, BAR_W / 2) | _capsule(u, v, P_ELBOW, TIP + [BAR_W / 2, 0], BAR_W / 2)
+    m = xin & (plate | arm) & ~(r <= BOSS_D / 2 + 0.2)
+    tab = (X >= X_B1 - 0.01) & (X <= X_A0 + CH_D - 0.4) & \
+          (r >= R_S - CH_W / 2 + 0.35) & (r <= R_S + CH_W / 2 - 0.35) & (phi >= TAB0) & (phi <= TAB1)
+    return m | tab
+
+
+# ============================ MODELS (fit check / renders) ============================
+def servo_model(X, Y, Z):
+    yb = (Y > SV_Y0) & (Y < SV_Y1)
+    body = yb & (X > X_CASE_TOP) & (X < X_SV_BOTTOM) & (Z > SV_Z0) & (Z < SV_Z1)
+    tabs = yb & (X > X_TAB_TOP) & (X < X_TAB_TOP + TAB_T) & (Z > TAB_Z0) & (Z < TAB_Z1)
+    tower = (X > X_TOWER) & (X <= X_CASE_TOP) & (((Y - YC) ** 2 + (Z - ZC) ** 2) < (SV_W / 2) ** 2)
+    hub = (X > X_A1) & (X <= X_TOWER) & (((Y - YC) ** 2 + (Z - ZC) ** 2) < (HORN_HUB_D / 2 - 0.2) ** 2)
+    return body | tabs | tower | hub
+
+
+def d1_model(X, Y, Z):
+    inb = (X > D1_X0) & (X < D1_X1) & (Z > D1_Z0) & (Z < D1_Z1)
+    pcb = inb & (Y > D1_PCB_Y) & (Y < D1_PCB_Y + D1_PCB_T)
+    shield = (X > D1_X0 + 3) & (X < D1_X0 + 3 + 24) & (Z > D1_Z0 + 5) & (Z < D1_Z0 + 5 + 16) & \
+             (Y >= D1_PCB_Y + D1_PCB_T) & (Y < D1_PCB_Y + D1_PCB_T + 3.2)
+    bottom = (X > D1_X0 + 4) & (X < D1_X1 - 3) & (Z > D1_Z0 + 4) & (Z < D1_Z1 - 4) & \
+             (Y > D1_PCB_Y - 2.0) & (Y <= D1_PCB_Y)
+    usb = (X > D1_X1 - 5.5) & (X < D1_X1 + 0.5) & (np.abs(Z - (D1_Z0 + D1_Z1) / 2) < 4) & \
+          (Y > D1_PCB_Y - 3.0) & (Y <= D1_PCB_Y)
+    return pcb | shield | bottom | usb
+
+
+def summary():
+    return dict(
+        rest_angle=REST_ANGLE, push_angle=PUSH_ANGLE, travel=TRAVEL,
+        rest_to_contact=REST_TO_CONTACT, overtravel=OVERTRAVEL,
+        spring=f"{SPRING_WIRE}x{SPRING_OD}x{SPRING_L}", preload=PRELOAD,
+        spring_max_comp=round(SPRING_MAX_COMP, 2), spring_min_len=round(SPRING_MIN_LEN, 2),
+        r_spring=R_S, r_tip=round(R_TIP, 2),
+        size_xyz=(round(X_OUT1 - X_OUT0, 1), round(DEPTH + LID_T, 1), round(Z_OUT1 - Z_OUT0, 1)),
+    )
