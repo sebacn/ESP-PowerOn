@@ -156,7 +156,7 @@ With the LED off and on, compare the `adc` field from `/api/status` and set `kPo
 
 ## Enclosure
 
-[hardware/enclosure](hardware/enclosure/README.md) is a 3D-printed box that holds the D1 mini, the SG90, the pusher, and the photoresistor. Its back is taped to the PC front panel over the power button, and the photoresistor looks through a hole at the power LED, 10 mm left of the button. Each variant has two bases: one for a flat front panel (mini-PC), and one with a foot taped to the desk for a laptop side edge. The pusher swings through an opening in the lid, so the box is only 18.5 mm deep.
+[hardware/enclosure](hardware/enclosure/README.md) is a 3D-printed box that holds the D1 mini, the SG90, the pusher, and the photoresistor. Its back is taped to the PC front panel over the power button, and the photoresistor looks through a hole at the power LED, 10 mm left of the button. Each variant has two bases: one for a flat front panel (mini-PC), and one with a foot taped to the desk for a laptop side edge. The pusher swings through an opening in the lid, so the box is only 18.1 mm deep.
 
 ### Two variants
 
@@ -164,10 +164,11 @@ The pusher, servo, photoresistor, lid opening, and button and LED positions are 
 
 | | Tall | Wide |
 | --- | --- | --- |
-| Outside (with lid) | 64.5 × 71.9 × 18.5 mm | 103.3 × 42.3 × 18.5 mm |
+| Outside (with lid) | 63.7 × 71.5 × 18.1 mm | 102.5 × 41.9 × 18.1 mm |
+| Walls, back plate, lid | 1.6 mm | 1.6 mm |
 | D1 mini | Above the servo, mounted flipped (ESP-12F, USB and reset button toward the back plate) | 5 mm right of the servo and 5 mm below the top wall, not flipped (CH340, USB and reset button toward the lid) |
 | Reset button | Under a Ø2.4 hole in the top wall, 0.5 mm below it | Under a Ø2.4 hole in the top wall, about 4.5 mm below it |
-| Micro-USB opening (right wall) | 12 mm high × 11 mm, centre 56.1 mm above the bottom | 12 mm high × 9.5 mm, centre 22.5 mm above the bottom |
+| Micro-USB opening (right wall) | 12 mm high × 11.4 mm, centre 56.1 mm above the bottom | 12 mm high × 9.5 mm, centre 22.5 mm above the bottom |
 | Interactive 3D view | [Open](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/viewer/) | [Open](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/variant_wide/viewer/) |
 | Files and build notes | [hardware/enclosure](hardware/enclosure/README.md) | [hardware/enclosure/variant_wide](hardware/enclosure/variant_wide/README.md) |
 | 1:1 A4 fit-check drawing | Make one with `stl_to_a4.py` | [base_panel_wide_1to1_A4.pdf](hardware/enclosure/variant_wide/drawings/base_panel_wide_1to1_A4.pdf) |
