@@ -26,6 +26,14 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
+# Enclosure variant, chosen with the ENCLOSURE_VARIANT environment variable:
+#   tall  (default)  D1 mini above the servo, mounted flipped; outputs in this folder
+#   wide             D1 mini to the right of the servo, not flipped (CH340, micro-USB and
+#                    reset button toward the lid); outputs in variant_wide/
+VARIANT = os.environ.get("ENCLOSURE_VARIANT", "tall")
+assert VARIANT in ("tall", "wide"), "ENCLOSURE_VARIANT must be tall or wide"
+OUT_DIR = HERE if VARIANT == "tall" else os.path.join(HERE, "variant_wide")
+
 
 def firmware_angles():
     """kDefaultRestAngle / kDefaultPushAngle from include/config.h (fallback 70 / 20)."""
@@ -111,6 +119,10 @@ RST_HOLE = 2.4           # stick hole in the top wall
 # The lid has an opening the pusher swings through, so the box only has to be as
 # deep as the servo; parts A and B stand out of the lid.
 LID_OPENING = True
+D1_GAP = 5.0             # wide variant: free space between the servo and the D1 mini
+D1_TOP_GAP = 5.0         # wide variant: free space between the D1 mini's top edge and the top wall
+if VARIANT == "wide":
+    D1_PCB_Y = 6.5       # ESP-12F (3.2 mm) toward the back plate, so the PCB sits a bit lower
 
 # laptop foot
 FOOT_LEN = 50.0
@@ -171,14 +183,24 @@ TAB_Z0, TAB_Z1 = SV_Z0 - SV_TAB_EXT, SV_Z1 + SV_TAB_EXT
 Z_OUT0 = -BTN_ABOVE_FLOOR
 Z_IN0 = Z_OUT0 + WALL
 X_IN0 = LED_DX - 7.0
-X_IN1 = X_SV_BOTTOM + 0.6
-D1_X1 = X_IN1 - 0.2
-D1_X0 = D1_X1 - D1_L
-D1_Z0 = max(ZC + A_R, TAB_Z1) + 3.5
-D1_Z1 = D1_Z0 + D1_W
-Z_IN1 = D1_Z1 + 1.0                                          # room for the reset button
+if VARIANT == "tall":
+    X_IN1 = X_SV_BOTTOM + 0.6
+    D1_X1 = X_IN1 - 0.2
+    D1_X0 = D1_X1 - D1_L
+    D1_Z0 = max(ZC + A_R, TAB_Z1) + 3.5
+    D1_Z1 = D1_Z0 + D1_W
+    Z_IN1 = D1_Z1 + 1.0                                      # room for the reset button
+    RST_Y = D1_PCB_Y - D1_RST_T / 2                          # reset button faces the back plate
+else:
+    D1_X0 = X_SV_BOTTOM + D1_GAP                             # right of the servo, USB on the right
+    D1_X1 = D1_X0 + D1_L
+    X_IN1 = D1_X1 + 0.2
+    Z_IN1 = max(ZC + A_R + 0.5, TAB_Z1 + 2.5)                # set by the pusher disc and the servo mount
+    D1_Z1 = Z_IN1 - D1_TOP_GAP                               # D1 mini up near the top wall
+    D1_Z0 = D1_Z1 - D1_W
+    assert D1_Z0 > Z_IN0 + 1.0, "the D1 mini does not fit under the top wall"
+    RST_Y = D1_PCB_Y + D1_PCB_T + D1_RST_T / 2               # reset button faces the lid
 RST_X = D1_X1 - D1_RST_FROM_USB
-RST_Y = D1_PCB_Y - D1_RST_T / 2
 X_OUT0, X_OUT1 = X_IN0 - WALL, X_IN1 + WALL
 Z_OUT1 = Z_IN1 + WALL
 assert TAB_Z0 > Z_IN0 + 0.2, "servo tab hits the floor"
@@ -186,6 +208,9 @@ assert TAB_Z0 > Z_IN0 + 0.2, "servo tab hits the floor"
 # C1 cradle (Ø10 x 17 capacitor lying along z)
 C1_X = LED_DX
 C1_Z0, C1_Z1 = 8.0, 30.0
+
+# micro-USB opening in the right wall (y range): the connector's side of the PCB
+USB_Y = (PLATE, D1_PCB_Y + 5.0) if VARIANT == "tall" else (D1_PCB_Y - 1.5, D1_PCB_Y + D1_PCB_T + 7.0)
 
 # depth: whatever must stay inside, plus clearance under the lid
 INSIDE_TOP = max(SV_Y1, D1_PCB_Y + D1_PCB_T + 3.5, PLATE + 1 + 10.0)
@@ -247,7 +272,7 @@ def base_boxes(laptop=False):
         (LED_DX - LED_HOLE / 2, LED_DX + LED_HOLE / 2, -1, PLATE + 0.01, -LED_HOLE / 2, LED_HOLE / 2),
         (LED_DX - LDR_POCKET / 2, LED_DX + LDR_POCKET / 2, PLATE - 0.01, 10, -LDR_POCKET / 2, LDR_POCKET / 2),
         # USB opening in the right wall (covers either side of the PCB)
-        (X_IN1 - 0.1, X_OUT1 + 1, PLATE, D1_PCB_Y + 5.0, (D1_Z0 + D1_Z1) / 2 - 6, (D1_Z0 + D1_Z1) / 2 + 6),
+        (X_IN1 - 0.1, X_OUT1 + 1, *USB_Y, (D1_Z0 + D1_Z1) / 2 - 6, (D1_Z0 + D1_Z1) / 2 + 6),
         # stick hole over the D1 mini reset button
         (RST_X - RST_HOLE / 2, RST_X + RST_HOLE / 2, RST_Y - RST_HOLE / 2, RST_Y + RST_HOLE / 2, Z_IN1 - 0.01, Z_OUT1 + 1),
         # servo tab screw pilots (through the mount plate along x)
@@ -301,8 +326,11 @@ def lid_cuts():
     """Opening for the pusher, which stands out of the lid, and gaps in the lid's lip
     where the servo and the finger come close to the walls."""
     lip = DEPTH - 0.001
-    cuts = [(X_CASE_TOP - 0.5, X_OUT1 + 1, DEPTH - 5, lip, TAB_Z0 - 0.5, TAB_Z1 + 0.5),   # servo
+    sx1 = X_OUT1 + 1 if VARIANT == "tall" else X_SV_BOTTOM + 0.5
+    cuts = [(X_CASE_TOP - 0.5, sx1, DEPTH - 5, lip, TAB_Z0 - 0.5, TAB_Z1 + 0.5),          # servo
             (-4.0, 4.0, DEPTH - 5, lip, Z_OUT0 - 1, Z_IN0 + 3.0)]                        # finger at rest
+    if VARIANT == "wide":   # the top wall is close above the pusher disc: no lip there
+        cuts.append((OPEN_X0, OPEN_X1, DEPTH - 5, lip, Z_IN1 - 3.0, Z_OUT1 + 1))
     if OPEN_H > 0:
         cuts.append((OPEN_X0, OPEN_X1, DEPTH - 5, DEPTH + LID_T + 1, ZC - OPEN_H, ZC + OPEN_H))
     return cuts
@@ -403,17 +431,20 @@ def d1_model(X, Y, Z):
     pcb = inb & (Y > D1_PCB_Y) & (Y < D1_PCB_Y + D1_PCB_T)
     esp = (X > D1_X0 + 3) & (X < D1_X0 + 27) & (Z > D1_Z0 + 4.8) & (Z < D1_Z0 + 20.8) & \
           (Y > D1_PCB_Y - 3.2) & (Y <= D1_PCB_Y)
-    usb = (X > D1_X1 - 5.5) & (X < D1_X1 + 0.5) & (np.abs(Z - (D1_Z0 + D1_Z1) / 2) < 4) & \
-          (Y > D1_PCB_Y - 3.0) & (Y <= D1_PCB_Y)
-    rst = (np.abs(X - RST_X) < D1_RST_W / 2) & (Z > D1_Z1 - 2.5) & (Z < D1_Z1 + 0.5) & \
-          (Y > D1_PCB_Y - D1_RST_T) & (Y <= D1_PCB_Y)
+    if VARIANT == "tall":   # USB and reset on the back-plate side
+        uy0, uy1, ry0, ry1 = D1_PCB_Y - 3.0, D1_PCB_Y, D1_PCB_Y - D1_RST_T, D1_PCB_Y
+    else:                   # USB and reset on the lid side, with the CH340
+        top = D1_PCB_Y + D1_PCB_T
+        uy0, uy1, ry0, ry1 = top, top + 3.0, top, top + D1_RST_T
+    usb = (X > D1_X1 - 5.5) & (X < D1_X1 + 0.5) & (np.abs(Z - (D1_Z0 + D1_Z1) / 2) < 4) & (Y > uy0) & (Y <= uy1)
+    rst = (np.abs(X - RST_X) < D1_RST_W / 2) & (Z > D1_Z1 - 2.5) & (Z < D1_Z1 + 0.5) & (Y >= ry0) & (Y < ry1)
     back = (X > D1_X0 + 6) & (X < D1_X1 - 8) & (Z > D1_Z0 + 6) & (Z < D1_Z1 - 6) & \
            (Y >= D1_PCB_Y + D1_PCB_T) & (Y < D1_PCB_Y + D1_PCB_T + 1.8)          # CH340 side, toward the lid
     return pcb | esp | usb | rst | back
 
 
 def summary():
-    return dict(
+    return dict(variant=VARIANT,
         rest_angle=REST_ANGLE, push_angle=PUSH_ANGLE, travel=TRAVEL,
         rest_to_contact=REST_TO_CONTACT, overtravel=OVERTRAVEL,
         spring=f"{SPRING_WIRE}x{SPRING_OD}x{SPRING_L}", preload=PRELOAD,

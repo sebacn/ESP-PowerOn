@@ -10,7 +10,7 @@ import numpy as np
 import geometry as g
 from meshing import box_mesh, mc_mesh, sdf_mesh
 
-OUT = os.path.join(g.HERE, "viewer")
+OUT = os.path.join(g.OUT_DIR, "viewer")
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -99,12 +99,14 @@ box("servo", "SG90 servo", "static", "#d18a2c", g.X_SV_BOTTOM - 4, g.X_SV_BOTTOM
 # D1 mini, mounted flipped: ESP-12F, USB and reset button face the back plate
 mz = (g.D1_Z0 + g.D1_Z1) / 2
 P0, P1 = g.D1_PCB_Y, g.D1_PCB_Y + g.D1_PCB_T
-box("d1", "WeMos D1 mini (flipped)", "static", "#1f6a8f", g.D1_X0, g.D1_X1, P0, P1, g.D1_Z0, g.D1_Z1)
+TALL = g.VARIANT == "tall"
+box("d1", "WeMos D1 mini (flipped)" if TALL else "WeMos D1 mini", "static", "#1f6a8f", g.D1_X0, g.D1_X1, P0, P1, g.D1_Z0, g.D1_Z1)
 box("d1", "ESP-12F (faces the back plate)", "static", "#b9bec4", g.D1_X0 + 3, g.D1_X0 + 19, P0 - 3.2, P0, g.D1_Z0 + 4.8, g.D1_Z0 + 20.8, metal=0.6)
 box("d1", "ESP-12F antenna", "static", "#3c4a3a", g.D1_X0 + 19, g.D1_X0 + 27, P0 - 0.8, P0, g.D1_Z0 + 4.8, g.D1_Z0 + 20.8)
-box("d1", "micro-USB", "static", "#8d9096", g.D1_X1 - 5.5, g.D1_X1 + 0.5, P0 - 3, P0, mz - 4, mz + 4, metal=0.6)
+uy = (P0 - 3, P0) if TALL else (P1, P1 + 3)        # tall: USB toward the back plate; wide: toward the lid
+box("d1", "micro-USB", "static", "#8d9096", g.D1_X1 - 5.5, g.D1_X1 + 0.5, *uy, mz - 4, mz + 4, metal=0.6)
 box("d1", "Reset button (push through the top-wall hole)", "static", "#111111", g.RST_X - g.D1_RST_W / 2, g.RST_X + g.D1_RST_W / 2,
-    P0 - g.D1_RST_T, P0, g.D1_Z1 - 2.5, g.D1_Z1 + 0.5)
+    *((P0 - g.D1_RST_T, P0) if TALL else (P1, P1 + g.D1_RST_T)), g.D1_Z1 - 2.5, g.D1_Z1 + 0.5)
 box("d1", "CH340 (faces the lid)", "static", "#222222", g.D1_X0 + 10, g.D1_X0 + 20, P1, P1 + 1.6, g.D1_Z0 + 8, g.D1_Z0 + 14)
 for i in range(8):
     for zz in (g.D1_Z0 + 1.3, g.D1_Z1 - 1.3):
@@ -116,7 +118,10 @@ for dx in (-1.2, 1.2):
 c1y = g.PLATE + 1 + 5
 cyl("c1", "C1 470-1000 uF", "static", "#2b2b2b", "z", (g.C1_X, c1y), 5.0, g.C1_Z0 + 1.5, g.C1_Z0 + 18.5)
 cyl("c1", "C1 470-1000 uF", "static", "#c9c9c9", "z", (g.C1_X, c1y), 4.2, g.C1_Z0 + 18.5, g.C1_Z0 + 18.9, metal=0.6)
-box("ptc", "F1 PTC", "static", "#e0b12a", g.C1_X - 3.5, g.C1_X + 3.5, g.PLATE + 2, g.PLATE + 5, g.C1_Z1 + 3, g.C1_Z1 + 10)
+if TALL:
+    box("ptc", "F1 PTC", "static", "#e0b12a", g.C1_X - 3.5, g.C1_X + 3.5, g.PLATE + 2, g.PLATE + 5, g.C1_Z1 + 3, g.C1_Z1 + 10)
+else:   # above the servo, where the wide box has room
+    box("ptc", "F1 PTC", "static", "#e0b12a", g.X_SV_BOTTOM - 12, g.X_SV_BOTTOM - 5, g.PLATE + 1, g.PLATE + 4, g.SV_Z1 + 1.5, g.SV_Z1 + 8.5)
 # PC front panel, tape, button, LED
 box("pc", "PC front panel", "pc", "#3a3a3d", g.X_OUT0 - 25, g.X_OUT1 + 25, -5.0, -1.0, g.Z_OUT0 - 20, g.Z_OUT1 + 15, opacity=0.55)
 box("pc", "PC front panel", "pc", "#e8dcb4", g.X_OUT0, g.X_OUT1, -1.0, -0.05, g.Z_OUT0, g.Z_OUT1, opacity=0.45)

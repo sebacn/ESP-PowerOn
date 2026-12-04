@@ -4,7 +4,7 @@ import numpy as np
 import geometry as g
 from meshing import box_mesh, sdf_mesh, write_stl, check_manifold
 
-OUT = os.path.join(g.HERE, "stl")
+OUT = os.path.join(g.OUT_DIR, "stl")
 os.makedirs(OUT, exist_ok=True)
 
 
