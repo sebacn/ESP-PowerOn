@@ -120,6 +120,7 @@ RST_HOLE = 2.4           # stick hole in the top wall
 # deep as the servo; parts A and B stand out of the lid.
 LID_OPENING = True
 D1_GAP = 5.0             # wide variant: free space between the servo and the D1 mini
+D1_TOP_GAP = 5.0         # wide variant: free space between the D1 mini's top edge and the top wall
 if VARIANT == "wide":
     D1_PCB_Y = 6.5       # ESP-12F (3.2 mm) toward the back plate, so the PCB sits a bit lower
 
@@ -194,9 +195,10 @@ else:
     D1_X0 = X_SV_BOTTOM + D1_GAP                             # right of the servo, USB on the right
     D1_X1 = D1_X0 + D1_L
     X_IN1 = D1_X1 + 0.2
-    D1_Z0 = (SV_Z0 + SV_Z1) / 2 - D1_W / 2                   # centred on the servo body
-    D1_Z1 = D1_Z0 + D1_W
-    Z_IN1 = max(ZC + A_R + 0.5, TAB_Z1 + 2.5, D1_Z1 + 1.0)   # pusher disc, servo mount, D1 mini
+    Z_IN1 = max(ZC + A_R + 0.5, TAB_Z1 + 2.5)                # set by the pusher disc and the servo mount
+    D1_Z1 = Z_IN1 - D1_TOP_GAP                               # D1 mini up near the top wall
+    D1_Z0 = D1_Z1 - D1_W
+    assert D1_Z0 > Z_IN0 + 1.0, "the D1 mini does not fit under the top wall"
     RST_Y = D1_PCB_Y + D1_PCB_T + D1_RST_T / 2               # reset button faces the lid
 RST_X = D1_X1 - D1_RST_FROM_USB
 X_OUT0, X_OUT1 = X_IN0 - WALL, X_IN1 + WALL

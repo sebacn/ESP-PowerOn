@@ -274,7 +274,7 @@ async function load() {
     l.querySelector('input').onchange = e => { vis[k] = e.target.checked; applyVis(); };
     $('parts').append(l);
   }
-  $('dims').textContent = `Outside ${meta.size[0]} × ${meta.size[1]} mm, ${meta.size[2]} mm deep; the pusher stands up to ${meta.above_lid} mm out of the lid opening. The D1 mini sits 5 mm right of the servo, CH340 and USB toward the lid; its reset button is under the small hole in the top wall. Servo ${meta.rest}° rest → ${meta.push}° pushed: ${meta.rest_to_contact}° to reach the button, ${meta.overtravel}° compressing the spring. Model from the generator; not test-printed.`;
+  $('dims').textContent = `Outside ${meta.size[0]} × ${meta.size[1]} mm, ${meta.size[2]} mm deep; the pusher stands up to ${meta.above_lid} mm out of the lid opening. The D1 mini sits 5 mm right of the servo and 5 mm below the top wall, CH340 and USB toward the lid; its reset button is under the small hole in the top wall. Servo ${meta.rest}° rest → ${meta.push}° pushed: ${meta.rest_to_contact}° to reach the button, ${meta.overtravel}° compressing the spring. Model from the generator; not test-printed.`;
   $('load').remove();
   applyVis(); applyOpacity($('xr').value); applyCut(100); applyExplode(0); pose(); setView('3D'); resize();
   requestAnimationFrame(animate);
