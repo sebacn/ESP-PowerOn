@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP-PowerOn wide enclosure 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: workshop bench, precise and calm. IDEA: an engineer's inspection table, the part under a lamp.
+   PICTURE: the live assembly, large, rotatable. COLOUR: graphite bench, white lamp light, part colours, one signal orange.
+   TYPE: Archivo wide for titles, Archivo for text. LAYOUT: viewer first and largest, control rail beside it, stacked on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f2,#121417);--panel:light-dark(#ffffff,#1b1e22);--ink:light-dark(#15181c,#e8eaed);--mut:light-dark(#5b636d,#9aa3ad);--line:light-dark(#d9dde2,#2b3036);--acc:#e2672b;--stage:light-dark(#dfe3e8,#1d2126)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1{font:800 clamp(24px,3.2vw,34px)/1.05 Archivo,sans-serif;font-stretch:112%;margin:0;text-wrap:balance}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:18px max(3vw,16px) 12px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:space-between}
+header p{margin:0;color:var(--mut);max-width:70ch}
+main{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px;padding:0 max(3vw,16px) 20px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;height:min(78vh,760px);min-height:440px;border-radius:14px;overflow:hidden;background:var(--stage);border:1px solid var(--line)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:15px}
+#tip{position:absolute;pointer-events:none;background:#111c;color:#fff;padding:4px 9px;border-radius:6px;font-size:13px;display:none;white-space:nowrap}
+#views{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px}
+#hud{position:absolute;left:10px;bottom:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--ink);pointer-events:none}
+#hud b{font-weight:700}#hud span{background:color-mix(in srgb,var(--panel) 82%,transparent);padding:4px 9px;border-radius:6px}
+.btn{font:600 13px Archivo,sans-serif;min-height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--acc)}.btn:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:14px;align-self:start}
+aside h2{font:700 13px Archivo,sans-serif;margin:0 0 6px;color:var(--mut)}
+.grp label{display:flex;align-items:center;gap:9px;min-height:30px;cursor:pointer}
+.sw{width:13px;height:13px;border-radius:3px;flex:none;border:1px solid #0003}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.val{float:right;color:var(--mut);font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mut);margin:0}
+</style>
+<header>
+  <h1>ESP-PowerOn wide enclosure in 3D</h1>
+  <p>Drag to rotate, scroll or pinch to zoom, right-drag to pan. Tap a part to name it. Move the servo slider to watch the spring pusher press the button.</p>
+</header>
+<main>
+  <section id="stage" aria-label="3D assembly viewer">
+    <div id="load">Loading model…</div>
+    <div id="views"></div>
+    <div id="hud"></div>
+    <div id="tip"></div>
+  </section>
+  <aside>
+    <div>
+      <h2>Servo <span class="val" id="angV"></span></h2>
+      <input type="range" id="ang" min="0" max="100" step="0.5" value="0" aria-label="Servo position, rest to pushed">
+      <div class="row"><button class="btn" id="play">Press cycle</button><button class="btn" id="restB">Rest</button><button class="btn" id="pushB">Pushed</button></div>
+    </div>
+    <div>
+      <h2>See inside</h2>
+      <label class="note" for="xr">Wall opacity <span class="val" id="xrV"></span></label>
+      <input type="range" id="xr" min="0.05" max="1" step="0.05" value="0.35">
+      <label class="note" for="cut">Section cut (from the left) <span class="val" id="cutV"></span></label>
+      <input type="range" id="cut" min="0" max="100" step="0.5" value="100">
+      <label class="note" for="ex">Explode <span class="val" id="exV"></span></label>
+      <input type="range" id="ex" min="0" max="100" step="1" value="0">
+    </div>
+    <div class="grp" id="parts"><h2>Parts</h2></div>
+    <div>
+      <h2>Base</h2>
+      <div class="row"><button class="btn on" id="bPanel">Panel (mini-PC)</button><button class="btn" id="bLap">Laptop (desk foot)</button></div>
+    </div>
+    <p class="note" id="dims"></p>
+  </aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+if (!window.THREE || !THREE.OrbitControls) {
+  document.getElementById('load').textContent = 'The 3D library (three.js) did not load. Check the connection and reload the page.';
+} else {
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+const PARTS_UI = [
+  ['base', 'Base', '#c9c6bd'], ['lid', 'Lid', '#aeb6c9'], ['part_a', 'Pusher part A', '#ef8a4a'],
+  ['part_b', 'Pusher part B (finger)', '#7b6ff0'], ['spring', 'Spring 0.5×6×15', '#c43c3c'], ['horn', 'Servo horn', '#f4f4f2'],
+  ['servo', 'SG90 servo', '#2f56c8'], ['d1', 'WeMos D1 mini', '#1f6a8f'], ['ldr', 'Photoresistor', '#d9b24a'],
+  ['c1', 'C1 capacitor', '#2b2b2b'], ['ptc', 'F1 PTC fuse', '#e0b12a'], ['pc', 'PC panel, tape, button, LED', '#5a5d63']];
+const vis = Object.fromEntries(PARTS_UI.map(p => [p[0], true]));
+
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.localClippingEnabled = true;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 3000);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.8); sun.position.set(-80, 120, -160); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.35); fill.position.set(120, -40, 120); scene.add(fill);
+const clip = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 1000);
+
+const root = new THREE.Group(); scene.add(root);
+const groups = {static: new THREE.Group(), pc: new THREE.Group()};
+let pivotA, pivotB, meta, springMesh = null, baseMeshes = {}, items = [];
+const mats = [];
+function mat(color, opacity, metal, flat) {
+  const m = new THREE.MeshStandardMaterial({color, metalness: metal || 0, roughness: 0.55, flatShading: !!flat,
+    transparent: opacity < 1, opacity, side: THREE.DoubleSide, clippingPlanes: [clip]});
+  mats.push(m); return m;
+}
+function decode(p) {
+  const b = atob(p.pos), bytes = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) bytes[i] = b.charCodeAt(i);
+  const q = new Int16Array(bytes.buffer), pos = new Float32Array(q.length);
+  for (let i = 0; i < q.length; i++) pos[i] = q[i] / 100;
+  const c = atob(p.idx), ib = new Uint8Array(c.length);
+  for (let i = 0; i < c.length; i++) ib[i] = c.charCodeAt(i);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setIndex(new THREE.BufferAttribute(new Uint32Array(ib.buffer), 1));
+  geo.computeVertexNormals();
+  return geo;
+}
+function primMesh(p) {
+  let geo;
+  if (p.kind === 'box') geo = new THREE.BoxGeometry(p.s[0], p.s[1], p.s[2]);
+  else {
+    geo = new THREE.CylinderGeometry(p.r, p.r, p.h, 40);
+    if (p.axis === 'x') geo.rotateZ(Math.PI / 2); else if (p.axis === 'z') geo.rotateX(Math.PI / 2);
+  }
+  const m = new THREE.Mesh(geo, mat(p.color, p.opacity, p.metal, p.kind === 'box'));
+  m.position.set(...p.c); return m;
+}
+function tag(mesh, key, label) { mesh.userData = {key, label}; items.push(mesh); return mesh; }
+
+function springGeo(alpha, beta) {
+  const s = meta.spring, pts = [], N = s.coils * 28, a = (s.od - s.wire) / 2;
+  const f0 = (s.tab1 + beta) * Math.PI / 180, f1 = (s.e1 + alpha) * Math.PI / 180;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, f = f0 + (f1 - f0) * t, th = 2 * Math.PI * s.coils * t;
+    const ny = Math.sin(f), nz = -Math.cos(f);            // radial direction in three (Y, Z)
+    const r = s.r + a * Math.cos(th);
+    pts.push(new THREE.Vector3(s.x + a * Math.sin(th), meta.pivot[1] + r * ny, meta.pivot[2] + r * nz));
+  }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), N * 2, s.wire / 2, 6, false);
+}
+
+let pos = 0, explode = 0;
+function pose() {
+  const sgn = meta.push > meta.rest ? 1 : -1, travel = Math.abs(meta.push - meta.rest);
+  const servo = meta.rest + sgn * travel * pos;
+  const alpha = meta.rest_to_contact - travel * pos, beta = Math.max(alpha, 0);
+  pivotA.rotation.x = alpha * Math.PI / 180; pivotB.rotation.x = beta * Math.PI / 180;
+  if (springMesh) { springMesh.geometry.dispose(); springMesh.geometry = springGeo(alpha, beta); }
+  const comp = meta.spring.preload + meta.spring.r * (beta - alpha) * Math.PI / 180;
+  const phase = alpha > 0.01 ? 'moving to the button' : (alpha > -0.01 ? 'touching the button' : 'pressing (spring takes the force)');
+  $('angV').textContent = servo.toFixed(0) + '°';
+  $('hud').innerHTML = `<span>Servo <b>${servo.toFixed(0)}°</b></span><span>${phase}</span><span>Spring compressed <b>${comp.toFixed(1)} mm</b></span>`;
+  $('ang').value = pos * 100;
+}
+function applyVis() {
+  for (const m of items) {
+    const k = m.userData.key;
+    m.visible = k === 'base' ? (vis.base && m.userData.variant === baseVariant) : vis[k];
+  }
+  if (springMesh) springMesh.visible = vis.spring;
+}
+let baseVariant = 'base_panel';
+function applyOpacity(v) {
+  for (const m of items) if (m.userData.key === 'base' || m.userData.key === 'lid') {
+    m.material.opacity = +v; m.material.transparent = v < 1; m.material.depthWrite = v >= 1;
+  }
+  $('xrV').textContent = Math.round(v * 100) + '%';
+}
+let xMin = -60, xMax = 30;
+function applyCut(v) {
+  const x = xMin + (xMax - xMin) * v / 100; clip.constant = v >= 100 ? 1000 : x;
+  $('cutV').textContent = v >= 100 ? 'off' : 'on';
+}
+function applyExplode(v) {
+  explode = v / 100;
+  const e = explode * 40;
+  groups.lid.position.z = -e * 1.6; groups.mech.position.z = -e * 0.8; groups.d1.position.z = -e * 1.1;
+  groups.pc.position.z = e * 0.5; pivotB.position.x = e * 0.35;
+  $('exV').textContent = Math.round(v) + '%';
+}
+
+function setView(name) {
+  const c = new THREE.Vector3(-10, 30, -14), d = 210;
+  const dirs = {Front: [0, 0.05, -1], Back: [0, 0.05, 1], Left: [1, 0.05, 0], Right: [-1, 0.05, 0], Top: [0, 1, -0.001], '3D': [0.75, 0.55, -1]};
+  const v = new THREE.Vector3(...dirs[name]).normalize().multiplyScalar(d);
+  camera.position.copy(c).add(v); controls.target.copy(c); controls.update();
+}
+['3D', 'Front', 'Back', 'Left', 'Right', 'Top'].forEach(n => {
+  const b = document.createElement('button'); b.className = 'btn'; b.textContent = n === 'Back' ? 'Back (panel side)' : n;
+  b.onclick = () => setView(n); $('views').append(b);
+});
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+function pick(ev) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hits = ray.intersectObjects(items.concat(springMesh ? [springMesh] : []), false)
+    .filter(h => h.object.visible && (clip.constant > 999 || h.point.x <= clip.constant) && (h.object.material.opacity > 0.3 || !['base', 'lid'].includes(h.object.userData.key)));
+  const tip = $('tip');
+  if (!hits.length) { tip.style.display = 'none'; return; }
+  tip.textContent = hits[0].object.userData.label; tip.style.display = 'block';
+  tip.style.left = (ev.clientX - r.left + 12) + 'px'; tip.style.top = (ev.clientY - r.top + 12) + 'px';
+}
+renderer.domElement.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !e.buttons) pick(e); });
+renderer.domElement.addEventListener('click', pick);
+
+let playing = false, t0 = 0;
+function animate(t) {
+  requestAnimationFrame(animate);
+  if (playing) {
+    const k = ((t - t0) / 1000) % 4, p = k < 1 ? k : k < 2.2 ? 1 : k < 3.2 ? 1 - (k - 2.2) : 0;
+    pos = p * p * (3 - 2 * p); pose();
+  }
+  controls.update(); renderer.render(scene, camera);
+}
+
+async function load() {
+  const res = await fetch('assembly.json');
+  const total = +res.headers.get('Content-Length') || 0, reader = res.body.getReader(), chunks = [];
+  let got = 0;
+  for (;;) {
+    const {done, value} = await reader.read(); if (done) break;
+    chunks.push(value); got += value.length;
+    $('load').textContent = `Loading model… ${(got / 1e6).toFixed(1)}${total ? ' / ' + (total / 1e6).toFixed(1) : ''} MB`;
+  }
+  const data = JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+  meta = data.meta;
+  groups.lid = new THREE.Group(); groups.mech = new THREE.Group(); groups.d1 = new THREE.Group();
+  Object.values(groups).forEach(g => root.add(g));
+  pivotA = new THREE.Group(); pivotB = new THREE.Group();
+  [pivotA, pivotB].forEach(p => { p.position.set(...meta.pivot); groups.mech.add(p); });
+  const inner = () => { const g = new THREE.Group(); g.position.set(-meta.pivot[0], -meta.pivot[1], -meta.pivot[2]); return g; };
+  const aIn = inner(), bIn = inner(); pivotA.add(aIn); pivotB.add(bIn);
+  for (const p of data.parts) {
+    const isBox = p.name.startsWith('base') || p.name === 'lid';
+    const m = new THREE.Mesh(decode(p), mat(p.color, p.opacity, p.metal, isBox));
+    if (p.name.startsWith('base')) { tag(m, 'base', p.label).userData.variant = p.name; groups.static.add(m); }
+    else if (p.name === 'lid') { tag(m, 'lid', 'Snap lid'); groups.lid.add(m); }
+    else if (p.name === 'part_a') aIn.add(tag(m, 'part_a', 'Pusher part A, on the servo horn'));
+    else if (p.name === 'part_b') bIn.add(tag(m, 'part_b', 'Pusher part B, finger and tab'));
+    else if (p.name === 'horn') aIn.add(tag(m, 'horn', 'SG90 single-arm horn'));
+  }
+  for (const p of data.prims) {
+    const m = tag(primMesh(p), p.name, p.label);
+    (p.name === 'servo' ? groups.mech : p.name === 'd1' ? groups.d1 : p.group === 'pc' ? groups.pc : groups.static).add(m);
+  }
+  springMesh = new THREE.Mesh(springGeo(meta.rest_to_contact, meta.rest_to_contact), mat('#c43c3c', 1, 0.7));
+  springMesh.userData = {key: 'spring', label: 'Spring 0.5 × 6 × 15 mm'};
+  groups.mech.add(springMesh);
+  const bb = new THREE.Box3().setFromObject(groups.static); xMin = bb.min.x; xMax = bb.max.x;
+  for (const [k, lab, col] of PARTS_UI) {
+    const l = document.createElement('label');
+    l.innerHTML = `<input type="checkbox" ${vis[k] ? 'checked' : ''}><span class="sw" style="background:${col}"></span>${lab}`;
+    l.querySelector('input').onchange = e => { vis[k] = e.target.checked; applyVis(); };
+    $('parts').append(l);
+  }
+  $('dims').textContent = `Outside ${meta.size[0]} × ${meta.size[1]} mm, ${meta.size[2]} mm deep; the pusher stands up to ${meta.above_lid} mm out of the lid opening. The D1 mini sits 5 mm right of the servo, CH340 and USB toward the lid; its reset button is under the small hole in the top wall. Servo ${meta.rest}° rest → ${meta.push}° pushed: ${meta.rest_to_contact}° to reach the button, ${meta.overtravel}° compressing the spring. Model from the generator; not test-printed.`;
+  $('load').remove();
+  applyVis(); applyOpacity($('xr').value); applyCut(100); applyExplode(0); pose(); setView('3D'); resize();
+  requestAnimationFrame(animate);
+}
+
+$('ang').oninput = e => { playing = false; $('play').classList.remove('on'); pos = e.target.value / 100; pose(); };
+$('play').onclick = () => { playing = !playing; $('play').classList.toggle('on', playing); t0 = performance.now(); };
+$('restB').onclick = () => { playing = false; $('play').classList.remove('on'); pos = 0; pose(); };
+$('pushB').onclick = () => { playing = false; $('play').classList.remove('on'); pos = 1; pose(); };
+$('xr').oninput = e => applyOpacity(e.target.value);
+$('cut').oninput = e => applyCut(+e.target.value);
+$('ex').oninput = e => applyExplode(+e.target.value);
+$('bPanel').onclick = () => { baseVariant = 'base_panel'; $('bPanel').classList.add('on'); $('bLap').classList.remove('on'); applyVis(); };
+$('bLap').onclick = () => { baseVariant = 'base_laptop'; $('bLap').classList.add('on'); $('bPanel').classList.remove('on'); applyVis(); };
+load().catch(err => { $('load').textContent = 'Could not load the model: ' + err.message; });
+}
+</script>
+</body>
+</html>

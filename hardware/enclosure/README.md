@@ -8,6 +8,15 @@ A 3D-printed box for the whole device: a WeMos D1 mini, an SG90 servo, a two-par
 
 ![Assembly, rest and pressed](images/render_assembly.png)
 
+## Variants
+
+| Variant | D1 mini | Outside with lid | Files |
+| --- | --- | --- | --- |
+| Tall (this folder) | above the servo, mounted flipped | 64.5 × 71.9 × 18.5 mm | `stl/`, `images/`, `viewer/` |
+| [Wide](variant_wide/README.md) | right of the servo, 5 mm gap, not flipped | 103.3 × 42.3 × 18.5 mm | `variant_wide/` |
+
+The scripts build the tall variant by default; set `ENCLOSURE_VARIANT=wide` for the wide one. `stl_to_a4.py` makes a 1:1 A4 drawing of a base STL for a paper fit check.
+
 ## How the pusher works
 
 The pusher works like the spring drive in a clock wheel. **Part A** is fixed to the servo horn and has a curved channel holding one pen spring. **Part B** turns freely on A's boss and carries the finger. A tab on B sits in A's channel:

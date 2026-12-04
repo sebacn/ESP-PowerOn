@@ -10,7 +10,7 @@ from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 import geometry as g
 from meshing import mc_mesh, sdf_mesh
 
-IMG = os.path.join(g.HERE, "images")
+IMG = os.path.join(g.OUT_DIR, "images")
 os.makedirs(IMG, exist_ok=True)
 COL = dict(base=(0.80, 0.80, 0.76), lid=(0.70, 0.72, 0.80), A=(0.97, 0.55, 0.32), B=(0.55, 0.50, 0.92),
            servo=(0.30, 0.45, 0.85), d1=(0.15, 0.55, 0.45), spring=(0.75, 0.2, 0.2))
@@ -195,7 +195,8 @@ rect(g.X_OUT0, g.X_OUT1, g.Z_OUT0, g.Z_OUT1, fc="0.93", ec="k", lw=1.5)
 rect(g.X_IN0, g.X_IN1, g.Z_IN0, g.Z_IN1, fc="white", ec="0.4", lw=0.8)
 rect(g.D1_X0, g.D1_X1, g.D1_Z0, g.D1_Z1, fc="#cfe8dc", ec=COL["d1"], lw=1.5)
 rect(g.D1_X0 + 3, g.D1_X0 + 27, g.D1_Z0 + 4.8, g.D1_Z0 + 20.8, fc="none", ec="0.4", lw=0.8, ls="--")
-ax.text(g.D1_X0 + 15, g.D1_Z0 + 13, "WeMos D1 mini, flipped\n(ESP-12F faces the back plate)", ha="center", va="center", fontsize=9)
+ax.text(g.D1_X0 + 15, g.D1_Z0 + 13, "WeMos D1 mini, flipped\n(ESP-12F faces the back plate)" if g.VARIANT == "tall"
+        else "WeMos D1 mini\n(CH340, USB, reset\nface the lid)", ha="center", va="center", fontsize=9)
 rect(g.RST_X - g.D1_RST_W / 2, g.RST_X + g.D1_RST_W / 2, g.D1_Z1 - 2.5, g.D1_Z1 + 0.5, fc="#222", ec="k")
 rect(g.RST_X - g.RST_HOLE / 2, g.RST_X + g.RST_HOLE / 2, g.Z_IN1, g.Z_OUT1, fc="white", ec="k", lw=0.8)
 ax.annotate("reset: push with a stick\nthrough the top-wall hole", (g.RST_X, g.Z_OUT1), (g.RST_X - 22, g.Z_OUT1 + 5),
@@ -210,7 +211,10 @@ rect(g.X_TOWER, g.X_CASE_TOP, g.ZC - 3, g.ZC + 3, fc="#c9d3f2", ec=COL["servo"])
 ax.text((g.X_TAB_TOP + g.X_SV_BOTTOM) / 2 + 1, (g.SV_Z0 + g.SV_Z1) / 2, "SG90", ha="center", va="center", fontsize=12)
 rect(g.X_A0, g.X_A1, g.ZC - g.A_R, g.ZC + g.A_R, fc="#fbd0b8", ec=COL["A"], lw=1.2)
 rect(g.X_B0, g.X_B1, -2, g.ZC + g.A_R, fc="#d3cef7", ec=COL["B"], lw=1.2)
-ax.text(g.X_A0 + 5, g.ZC + g.A_R + 1.5, "pusher A + B", ha="center", fontsize=9)
+if g.VARIANT == "tall":
+    ax.text(g.X_A0 + 5, g.ZC + g.A_R + 1.5, "pusher A + B", ha="center", fontsize=9)
+else:
+    ax.text(g.OPEN_X1 + 0.8, g.ZC + 4, "pusher\nA + B", fontsize=8)
 rect(g.OPEN_X0, g.OPEN_X1, g.ZC - g.OPEN_H, g.ZC + g.OPEN_H, fc="none", ec="#e2672b", lw=1.4, ls="--")
 ax.text(g.OPEN_X1 + 0.8, g.ZC - g.OPEN_H + 0.5, "lid\nopening", fontsize=8, color="#e2672b")
 rect(-g.WIN_W / 2, g.WIN_W / 2, -g.WIN_H / 2, g.WIN_H / 2, fc="none", ec="k", ls="--")
@@ -218,10 +222,14 @@ ax.add_patch(Circle((0, 0), 4.5, fc="0.3", ec="k")); ax.text(g.WIN_W / 2 + 1, -3
 o = g.LDR_POCKET / 2 + 1
 rect(g.LED_DX - o, g.LED_DX + o, -o, o, fc="0.8", ec="k")
 ax.add_patch(Circle((g.LED_DX, 0), 2.5, fc="#f2e3a0", ec="k"))
-ax.annotate("photoresistor\nover LED hole", (g.LED_DX - 2.5, 0), (g.X_OUT0 - 2, 12), arrowprops=dict(arrowstyle="->"), fontsize=9, ha="right")
+ax.annotate("photoresistor\nover LED hole", (g.LED_DX - 2.5, 0), (g.X_OUT0 - 2, 12) if g.VARIANT == "tall" else (g.LED_DX - 4, g.Z_OUT0 - 12),
+            arrowprops=dict(arrowstyle="->"), fontsize=9, ha="right" if g.VARIANT == "tall" else "center")
 rect(g.C1_X - 5, g.C1_X + 5, g.C1_Z0 + 1, g.C1_Z1 - 1, fc="#e9e9e9", ec="0.3", ls=":")
 ax.text(g.C1_X, (g.C1_Z0 + g.C1_Z1) / 2, "C1\n470-1000 uF\n(cradle)", ha="center", va="center", fontsize=8)
-ax.text(g.X_IN0 + 1.5, g.D1_Z0 + 4, "free space:\nwires, C2,\nF1, R1", fontsize=8, color="0.3")
+if g.VARIANT == "tall":
+    ax.text(g.X_IN0 + 1.5, g.D1_Z0 + 4, "free space:\nwires, C2,\nF1, R1", fontsize=8, color="0.3")
+else:
+    ax.text(g.X_SV_BOTTOM - 8, g.Z_IN1 - 2.6, "free space: wires, C2, F1, R1", fontsize=7, color="0.3", ha="center")
 # dimensions
 def dim(p0, p1, txt, off, horiz=True):
     if horiz:
@@ -232,7 +240,7 @@ def dim(p0, p1, txt, off, horiz=True):
         ax.text(x - 1, (p0 + p1) / 2, txt, ha="right", va="center", fontsize=9, rotation=90)
 dim(g.X_OUT0, g.X_OUT1, f"{g.X_OUT1 - g.X_OUT0:.1f}", g.Z_OUT0 - 15)
 dim(g.Z_OUT0, g.Z_OUT1, f"{g.Z_OUT1 - g.Z_OUT0:.1f}", g.X_OUT0 - 6, horiz=False)
-dim(g.LED_DX, 0, f"{-g.LED_DX:.0f}", -10.5)
+dim(g.LED_DX, 0, f"{-g.LED_DX:.0f}", -10.5 if g.VARIANT == "tall" else g.Z_OUT0 - 4)
 dim(g.Z_OUT0, 0, f"{-g.Z_OUT0:.0f}", g.X_OUT1 + 4, horiz=False)
 ax.set_aspect("equal"); ax.set_xlim(g.X_OUT0 - 22, g.X_OUT1 + 16); ax.set_ylim(g.Z_OUT0 - 18, g.Z_OUT1 + 14)
 ax.set_title(f"Enclosure layout, facing the PC, lid off (mm; depth {g.DEPTH + g.LID_T:.0f} mm)", fontsize=12)
