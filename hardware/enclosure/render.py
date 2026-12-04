@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, Circle, FancyArrowPatch
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 import geometry as g
-from meshing import mc_mesh
+from meshing import mc_mesh, sdf_mesh
 
 IMG = os.path.join(g.HERE, "images")
 os.makedirs(IMG, exist_ok=True)
@@ -56,12 +56,18 @@ M["d1"] = mesh(g.d1_model, (g.D1_X0, g.D1_PCB_Y - 3, g.D1_Z0), (g.D1_X1 + 0.5, g
 R = max(g.A_REACH, g.R_TIP) + 3
 
 
+def smesh(fn, lo, hi, res):
+    t = sdf_mesh(fn, lo, hi, res)
+    t[:, :, 0] *= -1
+    return t[:, [0, 2, 1]]
+
+
 def mesh_a(alpha, res=0.25):
-    return mesh(lambda X, Y, Z: g.part_a(X, Y, Z, alpha), (g.X_B0 - 0.5, g.YC - R, g.ZC - R), (g.X_A1 + 0.5, g.YC + R, g.ZC + R), res)
+    return smesh(lambda X, Y, Z: g.part_a_sdf(X, Y, Z, alpha), (g.X_B0 - 0.5, g.YC - R, g.ZC - R), (g.X_A1 + 0.5, g.YC + R, g.ZC + R), res)
 
 
 def mesh_b(beta, res=0.25):
-    return mesh(lambda X, Y, Z: g.part_b(X, Y, Z, beta), (g.X_B0 - 0.5, g.YC - R, g.ZC - R), (g.X_A0 + g.CH_D, g.YC + R, g.ZC + R), res)
+    return smesh(lambda X, Y, Z: g.part_b_sdf(X, Y, Z, beta), (g.X_B0 - 0.5, g.YC - R, g.ZC - R), (g.X_A0 + g.CH_D, g.YC + R, g.ZC + R), res)
 
 
 M["A_rest"], M["B_rest"] = mesh_a(alpha_rest), mesh_b(alpha_rest)

@@ -21,7 +21,7 @@ def write_stl(path, tris):
     return len(tris)
 
 
-def check_manifold(tris, dec=4):
+def check_manifold(tris, dec=6):
     v = np.round(np.asarray(tris).reshape(-1, 3), dec)
     _, idx = np.unique(v, axis=0, return_inverse=True)
     idx = idx.reshape(-1, 3)
@@ -93,3 +93,25 @@ def mc_mesh(fn, lo, hi, res=0.07):
     return t
 
 
+
+
+def sdf_mesh(fn, lo, hi, res=0.1):
+    """Smooth mesh of {fn <= 0} for a signed distance field fn(X, Y, Z) (mm, negative inside).
+    Marching cubes on the distance itself puts each vertex on the true surface, so flat and
+    curved faces come out smooth, without the voxel steps of an occupancy grid."""
+    # shift the grid off round numbers so flat faces never pass exactly through grid nodes
+    lo = np.array(lo, float) - 3 * res - res * np.array([0.3719, 0.4127, 0.2903])
+    hi = np.array(hi, float) + 3 * res
+    axes = [np.arange(l, h + res, res) for l, h in zip(lo, hi)]
+    X, Y, Z = np.meshgrid(*axes, indexing="ij")
+    field = -np.asarray(fn(X, Y, Z), dtype=np.float64)
+    field[0], field[-1], field[:, 0], field[:, -1], field[:, :, 0], field[:, :, -1] = -1, -1, -1, -1, -1, -1
+    v, f, _, _ = measure.marching_cubes(field, 0.0, spacing=(res, res, res))
+    v += lo
+    # weld vertices closer than 0.1 um and drop the slivers that collapse
+    q = np.round(v / 1e-4).astype(np.int64)
+    _, first, inv = np.unique(q, axis=0, return_index=True, return_inverse=True)
+    f = inv.reshape(-1)[f]
+    f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 2] != f[:, 0])]
+    t = v[first][f]
+    return t[:, [0, 2, 1]]

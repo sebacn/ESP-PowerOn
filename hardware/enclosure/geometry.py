@@ -75,14 +75,17 @@ OVERTRAVEL = 25.0
 B_T = 3.0                # part B plate thickness (x)
 A_T = 10.0               # part A thickness (x)
 BOSS_D = 6.0
-# SG90 single-arm horn, used uncut (measured from a photo against a ruler):
-# 16.8 mm hub centre to tip, arm ~5.6 mm wide at the hub and ~3.6 mm at the tip
-HORN_L = 17.2            # pocket length from the hub centre (0.4 clearance)
-HORN_W_HUB, HORN_W_TIP = 6.0, 4.0   # pocket width at the hub and at the tip
+# SG90 single-arm horn (measured from a photo against a ruler): 16.8 mm hub
+# centre to tip, ~5.6 mm wide at the hub and ~3.6 mm at the tip. Cut the arm
+# to HORN_CUT from the hub centre so it stays inside part A's disc.
+HORN_CUT = 13.0          # cut the horn arm here, measured from the hub centre
+HORN_L = HORN_CUT + 0.4  # pocket length from the hub centre
+HORN_W_HUB = 6.0         # pocket width at the hub (arm 5.6 + clearance)
+HORN_W_TIP = 4.5         # pocket width at the cut (arm ~4.1 there + clearance)
 HORN_T = 1.8             # pocket depth (arm thickness ~1.6)
 HORN_HUB_D = 7.8         # hub Ø ~7.4
 HORN_HUB_ABOVE = 2.4     # horn hub (spline sleeve) below the arm, toward the servo
-HORN_WALL = 1.2          # part A wall around the arm
+HORN_WALL = 1.2          # part A wall beyond the end of the arm
 FINGER_L, BAR_W = 4.5, 4.0
 
 # SG90 TowerPro (measured from a photo against a ruler; measure yours)
@@ -118,7 +121,8 @@ X_B0, X_B1 = -B_T / 2, B_T / 2
 X_A0 = X_B1 + CL
 X_A1 = X_A0 + A_T
 A_R = R_S + CH_W / 2 + 1.5
-A_REACH = max(A_R, HORN_L + HORN_WALL)                       # part A incl. the horn lobe
+A_REACH = max(A_R, HORN_L + HORN_WALL)                       # part A incl. any horn lobe
+assert HORN_L + HORN_WALL <= A_R + 1e-9, "cut the horn shorter: it would stick out of part A"
 DEPTH = float(np.ceil((YC + A_REACH + 1.0) * 2) / 2)
 HUB_R = YC - PLATE - CL - 0.3
 TAB_DEG = np.degrees(TAB_MM / R_S)
@@ -278,41 +282,73 @@ def _polar(Y, Z, angle_deg):
     return ur, vr, np.hypot(ur, vr), np.degrees(np.arctan2(vr, ur))
 
 
-def part_a(X, Y, Z, alpha=0.0):
-    u, v, r, phi = _polar(Y, Z, alpha)
-    xin = (X >= X_A0) & (X <= X_A1)
-    body = xin & ((r <= HUB_R) | ((r <= A_R) & (phi >= PHI1) & (phi <= PHI2)))
-    chan = (X <= X_A0 + CH_D) & (r >= R_S - CH_W / 2) & (r <= R_S + CH_W / 2) & \
-           (phi >= PHI1 + END_WALL_DEG) & (phi <= E1)
+# ---- signed distance fields: negative inside, in mm. Smooth surfaces for the STL. ----
+def _wedge(u, v, a0, a1):
+    """Wedge between angles a0 and a1 (degrees, CCW, span < 180)."""
+    d0, d1 = np.radians(a0), np.radians(a1)
+    s0 = -(np.cos(d0) * v - np.sin(d0) * u)        # >0 when clockwise of a0 (outside)
+    s1 = np.cos(d1) * v - np.sin(d1) * u           # >0 when counter-clockwise of a1 (outside)
+    return np.maximum(s0, s1)
+
+
+def _slab(X, x0, x1):
+    return np.maximum(x0 - X, X - x1)
+
+
+def _segment(u, v, p, q, rad):
+    p, q = np.asarray(p, float), np.asarray(q, float)
+    d = q - p
+    t = np.clip(((u - p[0]) * d[0] + (v - p[1]) * d[1]) / (d @ d), 0, 1)
+    return np.hypot(u - p[0] - t * d[0], v - p[1] - t * d[1]) - rad
+
+
+def _horn_shape(u, v, r, grow=0.0):
+    """Hub circle plus the tapered arm, grown by 'grow' mm (2D)."""
     hd = np.radians(HORN_DIR)
     along = u * np.cos(hd) + v * np.sin(hd)
     perp = -u * np.sin(hd) + v * np.cos(hd)
     hw = (HORN_W_HUB + (HORN_W_TIP - HORN_W_HUB) * np.clip(along / HORN_L, 0, 1)) / 2
-    lobe = xin & (along >= 0) & (along <= HORN_L + HORN_WALL) & (np.abs(perp) <= hw + HORN_WALL)
-    body = body | lobe
-    horn = (X >= X_A1 - HORN_T) & (((r <= HORN_HUB_D / 2)) |
-                                   ((along >= 0) & (along <= HORN_L) & (np.abs(perp) <= hw)))
-    screw = (X >= X_A1 - 3.2) & (r <= 2.6)
-    boss = (X >= X_B0 - 0.2) & (X <= X_A0) & (r <= BOSS_D / 2)
-    return (body & ~chan & ~horn & ~screw) | boss
+    arm = np.maximum.reduce([-along, along - HORN_L - grow, np.abs(perp) - hw - grow])
+    return np.minimum(r - HORN_HUB_D / 2 - grow, arm)
 
 
-def _capsule(u, v, p, q, rad):
-    p, q = np.asarray(p, float), np.asarray(q, float)
-    d = q - p
-    t = np.clip(((u - p[0]) * d[0] + (v - p[1]) * d[1]) / (d @ d), 0, 1)
-    return (u - p[0] - t * d[0]) ** 2 + (v - p[1] - t * d[1]) ** 2 <= rad ** 2
+def part_a_sdf(X, Y, Z, alpha=0.0):
+    u, v, r, phi = _polar(Y, Z, alpha)
+    body2d = np.minimum(r - HUB_R, np.maximum(r - A_R, _wedge(u, v, PHI1, PHI2)))
+    body2d = np.minimum(body2d, _horn_shape(u, v, r, HORN_WALL))
+    body = np.maximum(body2d, _slab(X, X_A0, X_A1))
+    chan = np.maximum.reduce([np.abs(r - R_S) - CH_W / 2, _wedge(u, v, PHI1 + END_WALL_DEG, E1), X - (X_A0 + CH_D)])
+    horn = np.maximum(X_A1 - HORN_T - X, _horn_shape(u, v, r))
+    screw = np.maximum(X_A1 - 3.2 - X, r - 2.6)
+    boss = np.maximum(_slab(X, X_B0 - 0.2, X_A0 + 0.5), r - BOSS_D / 2)
+    return np.minimum(np.maximum.reduce([body, -chan, -horn, -screw]), boss)
+
+
+def part_b_sdf(X, Y, Z, beta=0.0):
+    u, v, r, phi = _polar(Y, Z, beta)
+    plate = np.minimum(r - (HUB_R + 0.3), np.maximum(r - A_R, _wedge(u, v, COVER0, COVER1)))
+    arm = np.minimum(_segment(u, v, (0, 0), P_ELBOW, BAR_W / 2),
+                     _segment(u, v, P_ELBOW, TIP + [BAR_W / 2, 0], BAR_W / 2))
+    b = np.maximum.reduce([np.minimum(plate, arm), _slab(X, X_B0, X_B1), (BOSS_D / 2 + 0.2) - r])
+    tab = np.maximum.reduce([_slab(X, X_B1 - 0.5, X_A0 + CH_D - 0.4), np.abs(r - R_S) - (CH_W / 2 - 0.35),
+                             _wedge(u, v, TAB0, TAB1)])
+    return np.minimum(b, tab)
+
+
+def horn_sdf(X, Y, Z, alpha=0.0):
+    """The cut single-arm horn, for drawings: arm in A's pocket, sleeve down to the servo."""
+    u, v, r, phi = _polar(Y, Z, alpha)
+    arm = np.maximum(_slab(X, X_A1 - 1.6, X_A1), _horn_shape(u, v, r, -0.2))
+    hub = np.maximum(_slab(X, X_A1 - 1.6, X_TOWER - 0.1), r - 3.6)
+    return np.minimum(arm, hub)
+
+
+def part_a(X, Y, Z, alpha=0.0):
+    return part_a_sdf(X, Y, Z, alpha) <= 0
 
 
 def part_b(X, Y, Z, beta=0.0):
-    u, v, r, phi = _polar(Y, Z, beta)
-    xin = (X >= X_B0) & (X <= X_B1)
-    plate = (r <= HUB_R + 0.3) | ((r <= A_R) & (phi >= COVER0) & (phi <= COVER1))
-    arm = _capsule(u, v, (0, 0), P_ELBOW, BAR_W / 2) | _capsule(u, v, P_ELBOW, TIP + [BAR_W / 2, 0], BAR_W / 2)
-    m = xin & (plate | arm) & ~(r <= BOSS_D / 2 + 0.2)
-    tab = (X >= X_B1 - 0.01) & (X <= X_A0 + CH_D - 0.4) & \
-          (r >= R_S - CH_W / 2 + 0.35) & (r <= R_S + CH_W / 2 - 0.35) & (phi >= TAB0) & (phi <= TAB1)
-    return m | tab
+    return part_b_sdf(X, Y, Z, beta) <= 0
 
 
 # ============================ MODELS (fit check / renders) ============================
