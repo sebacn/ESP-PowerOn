@@ -102,28 +102,31 @@ P0, P1 = g.D1_PCB_Y, g.D1_PCB_Y + g.D1_PCB_T
 TALL = g.VARIANT == "tall"
 if g.VARIANT == "upright":   # standing, turned over: ESP-12F toward the lid; USB (top), CH340, reset (right) toward the back plate
     xc = (g.D1_X0 + g.D1_X1) / 2
-    box("d1", "WeMos D1 mini (upright, turned over)", "static", "#1f6a8f", g.D1_X0, g.D1_X1, P0, P1, g.D1_Z0, g.D1_Z1)
+    box("d1", "WeMos D1 mini (upright, turned over)", "static", "#1f6a8f", g.D1_X0, g.D1_X1, P0, P1, g.D1_Z0, g.D1_Z1 - g.D1_NOTCH_L)
+    box("d1", "WeMos D1 mini (upright, turned over)", "static", "#1f6a8f", g.D1_X0, g.D1_X1 - g.D1_NOTCH_D, P0, P1, g.D1_Z1 - g.D1_NOTCH_L, g.D1_Z1)
     box("d1", "ESP-12F (faces the lid)", "static", "#b9bec4", g.D1_X0 + 4.8, g.D1_X0 + 20.8, P1, P1 + 3.2, g.D1_Z0 + 11, g.D1_Z0 + 27, metal=0.6)
     box("d1", "ESP-12F antenna", "static", "#3c4a3a", g.D1_X0 + 4.8, g.D1_X0 + 20.8, P1, P1 + 0.8, g.D1_Z0 + 3, g.D1_Z0 + 11)
     box("d1", "micro-USB (through the top wall)", "static", "#8d9096", xc - 4, xc + 4, P0 - 3, P0, g.D1_Z1 - 5.5, g.D1_Z1 + 0.5, metal=0.6)
-    box("d1", "Reset button (push through the right-wall hole)", "static", "#111111", g.D1_X1 - 2.5, g.D1_X1 + 0.5,
+    box("d1", "Reset button, in the PCB notch (push through the right-wall slot)", "static", "#111111", g.D1_X1 - g.D1_NOTCH_D - 1.5, g.D1_X1,
         P0 - g.D1_RST_T, P0, g.RST_Z - g.D1_RST_W / 2, g.RST_Z + g.D1_RST_W / 2)
     box("d1", "CH340 (faces the back plate)", "static", "#222222", g.D1_X0 + 8, g.D1_X0 + 18, P0 - 1.6, P0, g.D1_Z0 + 12, g.D1_Z0 + 22)
     for i in range(8):
-        for xx in (g.D1_X0 + 1.3, g.D1_X1 - 1.3):
-            cyl("d1", "WeMos D1 mini pin", "static", "#d4af37", "y", (xx, g.D1_Z0 + 4.3 + i * 2.54), 0.7, P0 - 0.05, P1 + 0.05, metal=0.8)
+        for xx in (g.D1_X0 + g.D1_PIN_IN, g.D1_X1 - g.D1_PIN_IN):
+            cyl("d1", "WeMos D1 mini pin", "static", "#d4af37", "y", (xx, g.D1_Z0 + g.D1_PIN0 + i * 2.54), 0.7, P0 - 0.05, P1 + 0.05, metal=0.8)
 else:
-    box("d1", "WeMos D1 mini (flipped)" if TALL else "WeMos D1 mini", "static", "#1f6a8f", g.D1_X0, g.D1_X1, P0, P1, g.D1_Z0, g.D1_Z1)
-    box("d1", "ESP-12F (faces the back plate)", "static", "#b9bec4", g.D1_X0 + 3, g.D1_X0 + 19, P0 - 3.2, P0, g.D1_Z0 + 4.8, g.D1_Z0 + 20.8, metal=0.6)
-    box("d1", "ESP-12F antenna", "static", "#3c4a3a", g.D1_X0 + 19, g.D1_X0 + 27, P0 - 0.8, P0, g.D1_Z0 + 4.8, g.D1_Z0 + 20.8)
+    name = "WeMos D1 mini (flipped)" if TALL else "WeMos D1 mini"
+    box("d1", name, "static", "#1f6a8f", g.D1_X0, g.D1_X1 - g.D1_NOTCH_L, P0, P1, g.D1_Z0, g.D1_Z1)
+    box("d1", name, "static", "#1f6a8f", g.D1_X1 - g.D1_NOTCH_L, g.D1_X1, P0, P1, g.D1_Z0, g.D1_Z1 - g.D1_NOTCH_D)
+    box("d1", "ESP-12F (faces the back plate)", "static", "#b9bec4", g.D1_X0 + 11, g.D1_X0 + 27, P0 - 3.2, P0, g.D1_Z0 + 4.8, g.D1_Z0 + 20.8, metal=0.6)
+    box("d1", "ESP-12F antenna (antenna end, left)", "static", "#3c4a3a", g.D1_X0 + 3, g.D1_X0 + 11, P0 - 0.8, P0, g.D1_Z0 + 4.8, g.D1_Z0 + 20.8)
     uy = (P0 - 3, P0) if TALL else (P1, P1 + 3)        # tall: USB toward the back plate; wide: toward the lid
     box("d1", "micro-USB", "static", "#8d9096", g.D1_X1 - 5.5, g.D1_X1 + 0.5, *uy, mz - 4, mz + 4, metal=0.6)
-    box("d1", "Reset button (push through the top-wall hole)", "static", "#111111", g.RST_X - g.D1_RST_W / 2, g.RST_X + g.D1_RST_W / 2,
-        *((P0 - g.D1_RST_T, P0) if TALL else (P1, P1 + g.D1_RST_T)), g.D1_Z1 - 2.5, g.D1_Z1 + 0.5)
+    box("d1", "Reset button, in the PCB notch (push through the top-wall slot)", "static", "#111111", g.RST_X - g.D1_RST_W / 2, g.RST_X + g.D1_RST_W / 2,
+        *((P0 - g.D1_RST_T, P0) if TALL else (P1, P1 + g.D1_RST_T)), g.D1_Z1 - g.D1_NOTCH_D - 1.5, g.D1_Z1)
     box("d1", "CH340 (faces the lid)", "static", "#222222", g.D1_X0 + 10, g.D1_X0 + 20, P1, P1 + 1.6, g.D1_Z0 + 8, g.D1_Z0 + 14)
     for i in range(8):
-        for zz in (g.D1_Z0 + 1.3, g.D1_Z1 - 1.3):
-            cyl("d1", "WeMos D1 mini pin", "static", "#d4af37", "y", (g.D1_X0 + 4.3 + i * 2.54, zz), 0.7, P0 - 0.05, P1 + 0.05, metal=0.8)
+        for zz in (g.D1_Z0 + g.D1_PIN_IN, g.D1_Z1 - g.D1_PIN_IN):
+            cyl("d1", "WeMos D1 mini pin", "static", "#d4af37", "y", (g.D1_X0 + g.D1_PIN0 + i * 2.54, zz), 0.7, P0 - 0.05, P1 + 0.05, metal=0.8)
 # photoresistor, C1, PTC, wires hint
 cyl("ldr", "Photoresistor", "static", "#d9b24a", "y", (g.LED_DX, 0.0), 2.5, g.PLATE, g.PLATE + 3.5)
 for dx in (-1.2, 1.2):

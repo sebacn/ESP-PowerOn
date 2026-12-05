@@ -117,11 +117,22 @@ D1_PCB_T = 1.0
 # back plate, USB still on the right, and the reset button (a side-press switch on
 # the long edge next to the USB) is on the top edge, reached through a hole in the
 # top wall with a stick.
-D1_RST_FROM_USB = 5.75   # reset button centre from the USB end of the PCB
+# Board outline and pins from the KiCad library footprint WEMOS_D1_mini_light (Fab layer):
+# 34.2 x 25.6 mm, antenna-end corners rounded R2, the two 8-pin rows 22.86 mm apart
+# (pin centres 1.37 mm in from the long edges) and centred along the board (first and
+# last pin 8.21 mm from the ends), a no-copper antenna strip 6.8 mm deep at the antenna
+# end, and a 2.54 x 6.9 mm notch at the USB-end corner of the RST/3V3 side, where the
+# reset button sits. There is no PCB under that corner, so it gets no holder.
+D1_PIN0 = (D1_L - 7 * 2.54) / 2   # 8.21: first header pin centre from the antenna end
+D1_PIN_IN = 1.37         # pin centres from the long edges
+D1_ANT_R = 2.0           # antenna-end corner radius
+D1_ANT_KEEP = 6.8        # antenna (no copper) strip from the antenna end
+D1_NOTCH_L, D1_NOTCH_D = 6.9, 2.54   # reset-button notch: length from the USB end, depth from the edge
+D1_RST_FROM_USB = 3.75   # reset button centre from the USB end (inside the notch)
 D1_RST_W, D1_RST_T = 3.5, 1.8   # button length along the edge, height off the PCB
-D1_PIN0 = 4.3            # first header pin centre from the antenna end; 8 pins at 2.54 mm
+RST_SLOT = 5.5           # stick slot along the edge: 1.0-6.5 mm from the USB end, the whole notch
 D1_TALL_TOP_GAP = 2.0    # tall variant: free space between the D1 mini's top (pin) edge and the top wall
-RST_HOLE = 2.4           # stick hole in the top wall
+RST_HOLE = 2.4           # stick slot height (across the edge)
 # The lid has an opening the pusher swings through, so the box only has to be as
 # deep as the servo; parts A and B stand out of the lid.
 LID_OPENING = True
@@ -271,20 +282,27 @@ def base_boxes(laptop=False):
     o = LDR_POCKET / 2 + 1.0
     adds += [(LED_DX - o, LED_DX + o, PLATE, 9.0, -o, o)]
     # D1 mini: corner supports (PCB rests on them) and edge locators
+    # No holder at the USB-end corner of the reset side: the PCB is notched there for the button.
+    # The antenna-end corners are rounded (R2), so the locators there run 5.5 mm along the
+    # straight edge instead of 2.2 mm; they and the supports are plastic only, no metal near the antenna.
     s = 2.2
     for cx, sx in ((D1_X0, 1), (D1_X1, -1)):
         for cz, sz in ((D1_Z0, 1), (D1_Z1, -1)):
+            if (cx, cz) == (D1_X1, D1_Z1):
+                continue
             xs = sorted((cx, cx + sx * s)); zs = sorted((cz, cz + sz * s))
             adds.append((xs[0], xs[1], PLATE, D1_PCB_Y, zs[0], zs[1]))
+            ant = cz == D1_Z0 if VARIANT == "upright" else cx == D1_X0
+            lx = sorted((cx, cx + sx * (5.5 if ant else s)))
             lz = sorted((cz - sz * 0.3, cz - sz * 1.8))           # locator outside the z edge
-            adds.append((xs[0], xs[1], PLATE, D1_PCB_Y + D1_PCB_T + 1.5, lz[0], lz[1]))
+            adds.append((lx[0], lx[1], PLATE, D1_PCB_Y + D1_PCB_T + 1.5, lz[0], lz[1]))
     ly1 = D1_PCB_Y + D1_PCB_T + 1.5
     if VARIANT == "upright":
         # The pin rows run along the left and right edges: keep those edges open for soldering and
         # wires, and locate the board sideways with short tabs outside the pin zone instead.
         pz0, pz1 = D1_Z0 + D1_PIN0 - 1.6, D1_Z0 + D1_PIN0 + 7 * 2.54 + 1.6
         for x0, x1 in ((D1_X0 - 1.8, D1_X0 - 0.3), (D1_X1 + 0.3, D1_X1 + 1.8)):
-            adds.append((x0, x1, PLATE, ly1, D1_Z0 + 0.3, min(D1_Z0 + 2.2, pz0)))          # below the pins
+            adds.append((x0, x1, PLATE, ly1, D1_Z0 + 0.3, min(D1_Z0 + 5.5, pz0)))          # below the pins
         adds.append((D1_X0 - 1.8, D1_X0 - 0.3, PLATE, ly1, pz1 + 1.0, D1_Z1 - 0.5))        # above them, left
     else:
         lx = sorted((D1_X0 - 0.3, D1_X0 - 1.8))                     # locator outside the left edge
@@ -311,15 +329,15 @@ def base_boxes(laptop=False):
 
 
 def d1_openings():
-    """Micro-USB opening and the reset-button stick hole."""
+    """Micro-USB opening and the reset-button stick slot."""
     if VARIANT == "upright":
         xc = (D1_X0 + D1_X1) / 2
         return [(xc - 6, xc + 6, *USB_Y, Z_IN1 - 0.1, Z_OUT1 + 1),                       # USB, top wall
                 (X_IN1 - 0.01, X_OUT1 + 1, RST_Y - RST_HOLE / 2, RST_Y + RST_HOLE / 2,
-                 RST_Z - RST_HOLE / 2, RST_Z + RST_HOLE / 2)]                            # reset, right wall
+                 RST_Z - RST_SLOT / 2, RST_Z + RST_SLOT / 2)]                            # reset, right wall
     zc = (D1_Z0 + D1_Z1) / 2
     return [(X_IN1 - 0.1, X_OUT1 + 1, *USB_Y, zc - 6, zc + 6),                           # USB, right wall
-            (RST_X - RST_HOLE / 2, RST_X + RST_HOLE / 2, RST_Y - RST_HOLE / 2, RST_Y + RST_HOLE / 2,
+            (RST_X - RST_SLOT / 2, RST_X + RST_SLOT / 2, RST_Y - RST_HOLE / 2, RST_Y + RST_HOLE / 2,
              Z_IN1 - 0.01, Z_OUT1 + 1)]                                                  # reset, top wall
 
 
@@ -353,9 +371,13 @@ def lid_boxes():
     for xc in (xm - 15, xm + 15):
         adds += [(xc - 4, xc + 4, yb0, yb1, lz0 - 0.45, lz0), (xc - 4, xc + 4, yb0, yb1, lz1, lz1 + 0.45)]
     # hold-down pins: D1 mini corners and servo body
+    # (none over the reset-button notch; 1.5 mm in from the rounded antenna end so they sit on the PCB)
     s = 2.0
-    for cx in (D1_X0 + 0.3, D1_X1 - 0.3 - s):
-        for cz in (D1_Z0 + 0.3, D1_Z1 - 0.3 - s):
+    up = VARIANT == "upright"
+    for cx in (D1_X0 + (0.3 if up else 1.5), D1_X1 - 0.3 - s):
+        for cz in (D1_Z0 + (1.5 if up else 0.3), D1_Z1 - 0.3 - s):
+            if cx > D1_X0 + 5 and cz > D1_Z0 + 5:
+                continue
             adds.append((cx, cx + s, D1_PCB_Y + D1_PCB_T + 0.1, DEPTH, cz, cz + s))
     sx = (X_TAB_TOP + TAB_T + X_SV_BOTTOM) / 2
     adds.append((sx - 1.5, sx + 1.5, SV_Y1 + 0.2, DEPTH, SV_Z0 + 4, SV_Z0 + 7))
@@ -475,7 +497,8 @@ def d1_model(X, Y, Z):
     if VARIANT == "upright":
         return _d1_upright(X, Y, Z)
     """D1 mini mounted flipped: ESP-12F, USB and reset button toward the back plate."""
-    inb = (X > D1_X0) & (X < D1_X1) & (Z > D1_Z0) & (Z < D1_Z1)
+    inb = (X > D1_X0) & (X < D1_X1) & (Z > D1_Z0) & (Z < D1_Z1) & \
+          ~((X > D1_X1 - D1_NOTCH_L) & (Z > D1_Z1 - D1_NOTCH_D))                   # reset notch
     pcb = inb & (Y > D1_PCB_Y) & (Y < D1_PCB_Y + D1_PCB_T)
     esp = (X > D1_X0 + 3) & (X < D1_X0 + 27) & (Z > D1_Z0 + 4.8) & (Z < D1_Z0 + 20.8) & \
           (Y > D1_PCB_Y - 3.2) & (Y <= D1_PCB_Y)
@@ -485,7 +508,7 @@ def d1_model(X, Y, Z):
         top = D1_PCB_Y + D1_PCB_T
         uy0, uy1, ry0, ry1 = top, top + 3.0, top, top + D1_RST_T
     usb = (X > D1_X1 - 5.5) & (X < D1_X1 + 0.5) & (np.abs(Z - (D1_Z0 + D1_Z1) / 2) < 4) & (Y > uy0) & (Y <= uy1)
-    rst = (np.abs(X - RST_X) < D1_RST_W / 2) & (Z > D1_Z1 - 2.5) & (Z < D1_Z1 + 0.5) & (Y >= ry0) & (Y < ry1)
+    rst = (np.abs(X - RST_X) < D1_RST_W / 2) & (Z > D1_Z1 - D1_NOTCH_D - 1.5) & (Z < D1_Z1) & (Y >= ry0) & (Y < ry1)
     back = (X > D1_X0 + 6) & (X < D1_X1 - 8) & (Z > D1_Z0 + 6) & (Z < D1_Z1 - 6) & \
            (Y >= D1_PCB_Y + D1_PCB_T) & (Y < D1_PCB_Y + D1_PCB_T + 1.8)          # CH340 side, toward the lid
     return pcb | esp | usb | rst | back
@@ -493,13 +516,14 @@ def d1_model(X, Y, Z):
 
 def _d1_upright(X, Y, Z):
     """Upright, turned over: ESP-12F toward the lid; USB (top edge), CH340, reset (right edge) toward the back plate."""
-    inb = (X > D1_X0) & (X < D1_X1) & (Z > D1_Z0) & (Z < D1_Z1)
+    inb = (X > D1_X0) & (X < D1_X1) & (Z > D1_Z0) & (Z < D1_Z1) & \
+          ~((Z > D1_Z1 - D1_NOTCH_L) & (X > D1_X1 - D1_NOTCH_D))                   # reset notch
     pcb = inb & (Y > D1_PCB_Y) & (Y < D1_PCB_Y + D1_PCB_T)
     top = D1_PCB_Y + D1_PCB_T
     esp = (X > D1_X0 + 4.8) & (X < D1_X0 + 20.8) & (Z > D1_Z0 + 3) & (Z < D1_Z0 + 27) & (Y >= top) & (Y < top + 3.2)
     xc = (D1_X0 + D1_X1) / 2
     usb = (np.abs(X - xc) < 4) & (Z > D1_Z1 - 5.5) & (Z < D1_Z1 + 0.5) & (Y > D1_PCB_Y - 3.0) & (Y <= D1_PCB_Y)
-    rst = (X > D1_X1 - 2.5) & (X < D1_X1 + 0.5) & (np.abs(Z - RST_Z) < D1_RST_W / 2) & \
+    rst = (X > D1_X1 - D1_NOTCH_D - 1.5) & (X < D1_X1) & (np.abs(Z - RST_Z) < D1_RST_W / 2) & \
           (Y > D1_PCB_Y - D1_RST_T) & (Y <= D1_PCB_Y)
     ch = (X > D1_X0 + 8) & (X < D1_X0 + 18) & (Z > D1_Z0 + 12) & (Z < D1_Z0 + 22) & (Y > D1_PCB_Y - 1.6) & (Y <= D1_PCB_Y)
     return pcb | esp | usb | rst | ch

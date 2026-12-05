@@ -194,13 +194,21 @@ def rect(x0, x1, z0, z1, **kw):
 rect(g.X_OUT0, g.X_OUT1, g.Z_OUT0, g.Z_OUT1, fc="0.93", ec="k", lw=1.5)
 rect(g.X_IN0, g.X_IN1, g.Z_IN0, g.Z_IN1, fc="white", ec="0.4", lw=0.8)
 rect(g.D1_X0, g.D1_X1, g.D1_Z0, g.D1_Z1, fc="#cfe8dc", ec=COL["d1"], lw=1.5)
+for i in range(8):   # header pins
+    for a, b in (((g.D1_PIN0 + i * 2.54), g.D1_PIN_IN), ((g.D1_PIN0 + i * 2.54), g.D1_W - g.D1_PIN_IN)):
+        px, pz = (g.D1_X0 + b, g.D1_Z0 + a) if g.VARIANT == "upright" else (g.D1_X0 + a, g.D1_Z0 + b)
+        ax.add_patch(plt.Circle((px, pz), 0.5, fc="#d4af37", ec="none"))
+if g.VARIANT == "upright":
+    rect(g.D1_X1 - g.D1_NOTCH_D, g.D1_X1, g.D1_Z1 - g.D1_NOTCH_L, g.D1_Z1, fc="white", ec=COL["d1"], lw=1.0)   # reset notch
+else:
+    rect(g.D1_X1 - g.D1_NOTCH_L, g.D1_X1, g.D1_Z1 - g.D1_NOTCH_D, g.D1_Z1, fc="white", ec=COL["d1"], lw=1.0)
 if g.VARIANT == "upright":
     xc = (g.D1_X0 + g.D1_X1) / 2
     rect(g.D1_X0 + 4.8, g.D1_X0 + 20.8, g.D1_Z0 + 3, g.D1_Z0 + 27, fc="none", ec="0.4", lw=0.8, ls="--")
     ax.text(xc, g.D1_Z0 + 13, "WeMos D1 mini\nupright, turned over\n(ESP-12F faces the lid)", ha="center", va="center", fontsize=8)
-    rect(g.D1_X1 - 2.5, g.D1_X1 + 0.5, g.RST_Z - g.D1_RST_W / 2, g.RST_Z + g.D1_RST_W / 2, fc="#222", ec="k")
-    rect(g.X_IN1, g.X_OUT1, g.RST_Z - g.RST_HOLE / 2, g.RST_Z + g.RST_HOLE / 2, fc="white", ec="k", lw=0.8)
-    ax.annotate("reset: push with a stick\nthrough the right-wall hole", (g.X_OUT1, g.RST_Z), (g.X_OUT1 + 4, g.RST_Z - 14),
+    rect(g.D1_X1 - g.D1_NOTCH_D - 1.5, g.D1_X1, g.RST_Z - g.D1_RST_W / 2, g.RST_Z + g.D1_RST_W / 2, fc="#222", ec="k")
+    rect(g.X_IN1, g.X_OUT1, g.RST_Z - g.RST_SLOT / 2, g.RST_Z + g.RST_SLOT / 2, fc="white", ec="k", lw=0.8)
+    ax.annotate("reset: push with a stick\nthrough the right-wall slot", (g.X_OUT1, g.RST_Z), (g.X_OUT1 + 4, g.RST_Z - 14),
                 arrowprops=dict(arrowstyle="->"), fontsize=9, ha="left")
     rect(xc - 4, xc + 4, g.D1_Z1 - 5, g.Z_OUT1, fc="0.6", ec="k")
     ax.annotate("USB", (xc, g.Z_OUT1), (xc + 10, g.Z_OUT1 + 6), arrowprops=dict(arrowstyle="->"), fontsize=10)
@@ -208,9 +216,9 @@ else:
     rect(g.D1_X0 + 3, g.D1_X0 + 27, g.D1_Z0 + 4.8, g.D1_Z0 + 20.8, fc="none", ec="0.4", lw=0.8, ls="--")
     ax.text(g.D1_X0 + 15, g.D1_Z0 + 13, "WeMos D1 mini, flipped\n(ESP-12F faces the back plate)" if g.VARIANT == "tall"
             else "WeMos D1 mini\n(CH340, USB, reset\nface the lid)", ha="center", va="center", fontsize=9)
-    rect(g.RST_X - g.D1_RST_W / 2, g.RST_X + g.D1_RST_W / 2, g.D1_Z1 - 2.5, g.D1_Z1 + 0.5, fc="#222", ec="k")
-    rect(g.RST_X - g.RST_HOLE / 2, g.RST_X + g.RST_HOLE / 2, g.Z_IN1, g.Z_OUT1, fc="white", ec="k", lw=0.8)
-    ax.annotate("reset: push with a stick\nthrough the top-wall hole", (g.RST_X, g.Z_OUT1), (g.RST_X - 22, g.Z_OUT1 + 5),
+    rect(g.RST_X - g.D1_RST_W / 2, g.RST_X + g.D1_RST_W / 2, g.D1_Z1 - g.D1_NOTCH_D - 1.5, g.D1_Z1, fc="#222", ec="k")
+    rect(g.RST_X - g.RST_SLOT / 2, g.RST_X + g.RST_SLOT / 2, g.Z_IN1, g.Z_OUT1, fc="white", ec="k", lw=0.8)
+    ax.annotate("reset: push with a stick\nthrough the top-wall slot", (g.RST_X, g.Z_OUT1), (g.RST_X - 22, g.Z_OUT1 + 5),
                 arrowprops=dict(arrowstyle="->"), fontsize=9, ha="center")
     rect(g.D1_X1 - 5, g.X_OUT1, (g.D1_Z0 + g.D1_Z1) / 2 - 4, (g.D1_Z0 + g.D1_Z1) / 2 + 4, fc="0.6", ec="k")
     ax.annotate("USB", (g.X_OUT1, (g.D1_Z0 + g.D1_Z1) / 2), (g.X_OUT1 + 6, (g.D1_Z0 + g.D1_Z1) / 2 + 6), arrowprops=dict(arrowstyle="->"), fontsize=10)
