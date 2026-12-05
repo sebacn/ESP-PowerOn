@@ -30,9 +30,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 #   tall  (default)  D1 mini above the servo, mounted flipped; outputs in this folder
 #   wide             D1 mini to the right of the servo, not flipped (CH340, micro-USB and
 #                    reset button toward the lid); outputs in variant_wide/
+#   upright          as wide, but the D1 mini stands upright: turned 90 deg counter-clockwise
+#                    and turned over, so the micro-USB is on the top edge (through the top
+#                    wall) and the reset button on the right edge (through the right wall);
+#                    ESP-12F toward the lid; outputs in variant_upright/
 VARIANT = os.environ.get("ENCLOSURE_VARIANT", "tall")
-assert VARIANT in ("tall", "wide"), "ENCLOSURE_VARIANT must be tall or wide"
-OUT_DIR = HERE if VARIANT == "tall" else os.path.join(HERE, "variant_wide")
+assert VARIANT in ("tall", "wide", "upright"), "ENCLOSURE_VARIANT must be tall, wide or upright"
+OUT_DIR = HERE if VARIANT == "tall" else os.path.join(HERE, "variant_" + VARIANT)
 
 
 def firmware_angles():
@@ -123,6 +127,9 @@ D1_GAP = 5.0             # wide variant: free space between the servo and the D1
 D1_TOP_GAP = 5.0         # wide variant: free space between the D1 mini's top edge and the top wall
 if VARIANT == "wide":
     D1_PCB_Y = 6.5       # ESP-12F (3.2 mm) toward the back plate, so the PCB sits a bit lower
+D1_RIGHT_GAP = 2.0       # upright variant: free space between the D1 mini's right edge and the right wall
+if VARIANT == "upright":
+    D1_PCB_Y = 7.5       # USB, CH340 and reset toward the back plate; leaves room for the USB plug
 
 # laptop foot
 FOOT_LEN = 50.0
@@ -192,6 +199,16 @@ if VARIANT == "tall":
     D1_Z1 = D1_Z0 + D1_W
     Z_IN1 = D1_Z1 + 1.0                                      # room for the reset button
     RST_Y = D1_PCB_Y - D1_RST_T / 2                          # reset button faces the back plate
+elif VARIANT == "upright":
+    # board stands upright: 25.6 mm wide (x), 34.2 mm tall (z), USB on the top edge
+    D1_X0 = X_SV_BOTTOM + D1_GAP
+    D1_X1 = D1_X0 + D1_W
+    X_IN1 = D1_X1 + D1_RIGHT_GAP
+    Z_IN1 = max(ZC + A_R + 0.5, TAB_Z1 + 2.5)                # same height as the wide variant
+    D1_Z1 = Z_IN1 - 0.2                                      # USB end against the top wall
+    D1_Z0 = D1_Z1 - D1_L
+    assert D1_Z0 > Z_IN0 + 1.0, "the upright D1 mini does not fit in the box height"
+    RST_Y = D1_PCB_Y - D1_RST_T / 2                          # reset button faces the back plate
 else:
     D1_X0 = X_SV_BOTTOM + D1_GAP                             # right of the servo, USB on the right
     D1_X1 = D1_X0 + D1_L
@@ -201,7 +218,8 @@ else:
     D1_Z0 = D1_Z1 - D1_W
     assert D1_Z0 > Z_IN0 + 1.0, "the D1 mini does not fit under the top wall"
     RST_Y = D1_PCB_Y + D1_PCB_T + D1_RST_T / 2               # reset button faces the lid
-RST_X = D1_X1 - D1_RST_FROM_USB
+RST_X = D1_X1 - D1_RST_FROM_USB                              # tall / wide: button on the top edge
+RST_Z = D1_Z1 - D1_RST_FROM_USB                              # upright: button on the right edge
 X_OUT0, X_OUT1 = X_IN0 - WALL, X_IN1 + WALL
 Z_OUT1 = Z_IN1 + WALL
 assert TAB_Z0 > Z_IN0 + 0.2, "servo tab hits the floor"
@@ -211,7 +229,7 @@ C1_X = LED_DX
 C1_Z0, C1_Z1 = 8.0, 30.0
 
 # micro-USB opening in the right wall (y range): the connector's side of the PCB
-USB_Y = (PLATE, D1_PCB_Y + 5.0) if VARIANT == "tall" else (D1_PCB_Y - 1.5, D1_PCB_Y + D1_PCB_T + 7.0)
+USB_Y = (PLATE, D1_PCB_Y + 5.0) if VARIANT in ("tall", "upright") else (D1_PCB_Y - 1.5, D1_PCB_Y + D1_PCB_T + 7.0)
 
 # depth: whatever must stay inside, plus clearance under the lid
 INSIDE_TOP = max(SV_Y1, D1_PCB_Y + D1_PCB_T + 3.5, PLATE + 1 + 10.0)
@@ -260,6 +278,8 @@ def base_boxes(laptop=False):
             adds.append((xs[0], xs[1], PLATE, D1_PCB_Y + D1_PCB_T + 1.5, lz[0], lz[1]))
     lx = sorted((D1_X0 - 0.3, D1_X0 - 1.8))                         # locator outside the left edge
     adds.append((lx[0], lx[1], PLATE, D1_PCB_Y + D1_PCB_T + 1.5, D1_Z0 + 6, D1_Z1 - 6))
+    if VARIANT == "upright":                                        # and the right edge, below the reset button
+        adds.append((D1_X1 + 0.3, D1_X1 + 1.8, PLATE, D1_PCB_Y + D1_PCB_T + 1.5, D1_Z0 + 6, RST_Z - 4))
     # C1 cradle: two U-clips
     for zc in (C1_Z0 + 3, C1_Z1 - 3):
         adds += [(C1_X - 6.0, C1_X - 5.2, PLATE, PLATE + 7, zc - 1.5, zc + 1.5),
@@ -272,16 +292,26 @@ def base_boxes(laptop=False):
         (-3.5, 3.5, PLATE - 0.01, 13.0, Z_OUT0 - 1, Z_IN0 + 0.01),             # finger slot in floor
         (LED_DX - LED_HOLE / 2, LED_DX + LED_HOLE / 2, -1, PLATE + 0.01, -LED_HOLE / 2, LED_HOLE / 2),
         (LED_DX - LDR_POCKET / 2, LED_DX + LDR_POCKET / 2, PLATE - 0.01, 10, -LDR_POCKET / 2, LDR_POCKET / 2),
-        # USB opening in the right wall (covers either side of the PCB)
-        (X_IN1 - 0.1, X_OUT1 + 1, *USB_Y, (D1_Z0 + D1_Z1) / 2 - 6, (D1_Z0 + D1_Z1) / 2 + 6),
-        # stick hole over the D1 mini reset button
-        (RST_X - RST_HOLE / 2, RST_X + RST_HOLE / 2, RST_Y - RST_HOLE / 2, RST_Y + RST_HOLE / 2, Z_IN1 - 0.01, Z_OUT1 + 1),
+        *d1_openings(),
         # servo tab screw pilots (through the mount plate along x)
         (X_TAB_TOP - 3.1, X_TAB_TOP + 0.1, YC - 0.8, YC + 0.8, (SV_Z0 + TAB_Z0) / 2 - 0.8, (SV_Z0 + TAB_Z0) / 2 + 0.8),
         (X_TAB_TOP - 3.1, X_TAB_TOP + 0.1, YC - 0.8, YC + 0.8, (SV_Z1 + TAB_Z1) / 2 - 0.8, (SV_Z1 + TAB_Z1) / 2 + 0.8),
     ]
     cuts += snap_grooves()
     return adds, cuts
+
+
+def d1_openings():
+    """Micro-USB opening and the reset-button stick hole."""
+    if VARIANT == "upright":
+        xc = (D1_X0 + D1_X1) / 2
+        return [(xc - 6, xc + 6, *USB_Y, Z_IN1 - 0.1, Z_OUT1 + 1),                       # USB, top wall
+                (X_IN1 - 0.01, X_OUT1 + 1, RST_Y - RST_HOLE / 2, RST_Y + RST_HOLE / 2,
+                 RST_Z - RST_HOLE / 2, RST_Z + RST_HOLE / 2)]                            # reset, right wall
+    zc = (D1_Z0 + D1_Z1) / 2
+    return [(X_IN1 - 0.1, X_OUT1 + 1, *USB_Y, zc - 6, zc + 6),                           # USB, right wall
+            (RST_X - RST_HOLE / 2, RST_X + RST_HOLE / 2, RST_Y - RST_HOLE / 2, RST_Y + RST_HOLE / 2,
+             Z_IN1 - 0.01, Z_OUT1 + 1)]                                                  # reset, top wall
 
 
 def snap_grooves():
@@ -330,7 +360,7 @@ def lid_cuts():
     sx1 = X_OUT1 + 1 if VARIANT == "tall" else X_SV_BOTTOM + 0.5
     cuts = [(X_CASE_TOP - 0.5, sx1, DEPTH - 5, lip, TAB_Z0 - 0.5, TAB_Z1 + 0.5),          # servo
             (-4.0, 4.0, DEPTH - 5, lip, Z_OUT0 - 1, Z_IN0 + 3.0)]                        # finger at rest
-    if VARIANT == "wide":   # the top wall is close above the pusher disc: no lip there
+    if VARIANT in ("wide", "upright"):   # the top wall is close above the pusher disc: no lip there
         cuts.append((OPEN_X0, OPEN_X1, DEPTH - 5, lip, Z_IN1 - 3.0, Z_OUT1 + 1))
     if OPEN_H > 0:
         cuts.append((OPEN_X0, OPEN_X1, DEPTH - 5, DEPTH + LID_T + 1, ZC - OPEN_H, ZC + OPEN_H))
@@ -427,6 +457,8 @@ def servo_model(X, Y, Z):
 
 
 def d1_model(X, Y, Z):
+    if VARIANT == "upright":
+        return _d1_upright(X, Y, Z)
     """D1 mini mounted flipped: ESP-12F, USB and reset button toward the back plate."""
     inb = (X > D1_X0) & (X < D1_X1) & (Z > D1_Z0) & (Z < D1_Z1)
     pcb = inb & (Y > D1_PCB_Y) & (Y < D1_PCB_Y + D1_PCB_T)
@@ -442,6 +474,20 @@ def d1_model(X, Y, Z):
     back = (X > D1_X0 + 6) & (X < D1_X1 - 8) & (Z > D1_Z0 + 6) & (Z < D1_Z1 - 6) & \
            (Y >= D1_PCB_Y + D1_PCB_T) & (Y < D1_PCB_Y + D1_PCB_T + 1.8)          # CH340 side, toward the lid
     return pcb | esp | usb | rst | back
+
+
+def _d1_upright(X, Y, Z):
+    """Upright, turned over: ESP-12F toward the lid; USB (top edge), CH340, reset (right edge) toward the back plate."""
+    inb = (X > D1_X0) & (X < D1_X1) & (Z > D1_Z0) & (Z < D1_Z1)
+    pcb = inb & (Y > D1_PCB_Y) & (Y < D1_PCB_Y + D1_PCB_T)
+    top = D1_PCB_Y + D1_PCB_T
+    esp = (X > D1_X0 + 4.8) & (X < D1_X0 + 20.8) & (Z > D1_Z0 + 3) & (Z < D1_Z0 + 27) & (Y >= top) & (Y < top + 3.2)
+    xc = (D1_X0 + D1_X1) / 2
+    usb = (np.abs(X - xc) < 4) & (Z > D1_Z1 - 5.5) & (Z < D1_Z1 + 0.5) & (Y > D1_PCB_Y - 3.0) & (Y <= D1_PCB_Y)
+    rst = (X > D1_X1 - 2.5) & (X < D1_X1 + 0.5) & (np.abs(Z - RST_Z) < D1_RST_W / 2) & \
+          (Y > D1_PCB_Y - D1_RST_T) & (Y <= D1_PCB_Y)
+    ch = (X > D1_X0 + 8) & (X < D1_X0 + 18) & (Z > D1_Z0 + 12) & (Z < D1_Z0 + 22) & (Y > D1_PCB_Y - 1.6) & (Y <= D1_PCB_Y)
+    return pcb | esp | usb | rst | ch
 
 
 def summary():
