@@ -64,7 +64,7 @@ for laptop, name in ((False, "base_panel"), (True, "base_laptop")):
 add("lid", "Lid", "static", "#aeb6c9", rounded_box_mesh(g.lid_boxes(), g.lid_cuts(), g.lid_round_spec()))
 # pusher
 add("part_a", "Part A (on horn)", "A", "#ef8a4a",
-    sdf_mesh(lambda X, Y, Z: g.part_a_sdf(X, Y, Z, 0.0), (g.X_B0 - 0.5, g.YC - R, g.ZC - R), (g.X_A1 + 0.5, g.YC + R, g.ZC + R), 0.24))
+    sdf_mesh(lambda X, Y, Z: g.part_a_sdf(X, Y, Z, 0.0), (g.X_SHAFT_END - 0.5, g.YC - R, g.ZC - R), (g.X_A1 + 0.5, g.YC + R, g.ZC + R), 0.24))
 add("part_b", "Part B (finger)", "B", "#7b6ff0",
     sdf_mesh(lambda X, Y, Z: g.part_b_sdf(X, Y, Z, 0.0), (g.X_B0 - 0.5, g.YC - R, g.ZC - R), (g.X_A0 + g.CH_D, g.YC + R, g.ZC + R), 0.22))
 add("horn", "Servo horn (cut)", "A", "#f4f4f2", sdf_mesh(g.horn_sdf, (g.X_A1 - 2, g.YC - 15, g.ZC - 15), (g.X_TOWER, g.YC + 15, g.ZC + 15), 0.2))

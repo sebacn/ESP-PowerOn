@@ -87,6 +87,8 @@ OVERTRAVEL = 25.0
 B_T = 3.0                # part B plate thickness (x)
 A_T = 10.0               # part A thickness (x)
 BOSS_D = 6.0
+SHAFT_D, SHAFT_L = 3.0, 4.5   # stub shaft on part A's boss, into the bearing wall (left of part B)
+SHAFT_CL = 0.2           # radial clearance of the shaft in the bearing slot and under the lid tongue
 # SG90 single-arm horn (measured from a photo against a ruler): 16.8 mm hub
 # centre to tip, ~5.6 mm wide at the hub and ~3.6 mm at the tip. Cut the arm
 # to HORN_CUT from the hub centre so it stays inside part A's disc.
@@ -242,9 +244,19 @@ X_OUT0, X_OUT1 = X_IN0 - WALL, X_IN1 + WALL
 Z_OUT1 = Z_IN1 + WALL
 assert TAB_Z0 > Z_IN0 + 0.2, "servo tab hits the floor"
 
-# C1 cradle (Ø10 x 17 capacitor lying along z)
-C1_X = LED_DX
+# bearing wall left of part B: part A's stub shaft runs in a slot in it (open toward the lid,
+# closed by a tongue on the lid), and its right face keeps part B on A's boss
+X_BOSS_END = X_B0 - 0.1                       # A's boss ends just past B's outer face
+X_SHAFT_END = X_BOSS_END - SHAFT_L
+X_BW1 = X_B0 - 0.3                            # bearing wall right face: 0.3 mm from part B
+X_BW0 = X_SHAFT_END - 0.35                    # left face, just past the shaft tip
+BW_Y1 = YC + 4.0                              # wall height (slot from YC - SLOT/2 up to here)
+SLOT = SHAFT_D + 2 * SHAFT_CL
+
+# C1 cradle (Ø10 x 17 capacitor lying along z), between the left wall and the bearing wall
+C1_X = X_BW0 - 0.2 - 5.0
 C1_Z0, C1_Z1 = 8.0, 30.0
+assert C1_X - 5.0 >= X_IN0 + 0.3, "no room for C1 between the left wall and the bearing wall"
 
 # micro-USB opening in the right wall (y range): the connector's side of the PCB
 USB_Y = (PLATE, D1_PCB_Y + 5.0) if VARIANT in ("tall", "upright") else (D1_PCB_Y - 1.5, D1_PCB_Y + D1_PCB_T + 7.0)
@@ -281,8 +293,8 @@ def base_boxes(laptop=False):
     py1 = min(20.0, DEPTH - 4.4)                                    # stays under the lid lip
     adds += [(px0, px1, PLATE, py1, Z_IN0, SV_Z0 - 0.2),
              (px0, px1, PLATE, py1, SV_Z1 + 0.2, TAB_Z1 + 2.0)]
-    # thrust rib keeps part B on A's boss
-    adds += [(X_B0 - 2.5, X_B0 - 1.5, PLATE, YC + 4, ZC - 6, ZC + 6)]
+    # bearing wall: carries part A's stub shaft and keeps part B on A's boss; also C1's right side
+    adds += [(X_BW0, X_BW1, PLATE, BW_Y1, C1_Z0 + 1.5, C1_Z1 - 1.5)]
     # LDR pocket over the LED hole
     o = LDR_POCKET / 2 + 1.0
     adds += [(LED_DX - o, LED_DX + o, PLATE, 9.0, -o, o)]
@@ -312,11 +324,9 @@ def base_boxes(laptop=False):
     else:
         lx = sorted((D1_X0 - 0.3, D1_X0 - 1.8))                     # locator outside the left edge
         adds.append((lx[0], lx[1], PLATE, ly1, D1_Z0 + 6, D1_Z1 - 6))
-    # C1 cradle: two U-clips
+    # C1 cradle: the left wall and the bearing wall hold it sideways, two bars lift it off the plate
     for zc in (C1_Z0 + 3, C1_Z1 - 3):
-        adds += [(C1_X - 6.0, C1_X - 5.2, PLATE, PLATE + 7, zc - 1.5, zc + 1.5),
-                 (C1_X + 5.2, C1_X + 6.0, PLATE, PLATE + 7, zc - 1.5, zc + 1.5),
-                 (C1_X - 6.0, C1_X + 6.0, PLATE, PLATE + 1, zc - 1.5, zc + 1.5)]
+        adds += [(X_IN0, X_BW0, PLATE, PLATE + 1, zc - 1.5, zc + 1.5)]
     if laptop:
         adds += [(X_OUT0, X_OUT1, 0, FOOT_LEN, Z_OUT0, Z_IN0)]       # desk foot
     cuts = [
@@ -325,6 +335,8 @@ def base_boxes(laptop=False):
         (LED_DX - LED_HOLE / 2, LED_DX + LED_HOLE / 2, -1, PLATE + 0.01, -LED_HOLE / 2, LED_HOLE / 2),
         (LED_DX - LDR_POCKET / 2, LED_DX + LDR_POCKET / 2, PLATE - 0.01, 10, -LDR_POCKET / 2, LDR_POCKET / 2),
         *d1_openings(),
+        # slot for part A's stub shaft, open toward the lid
+        (X_BW0 - 0.01, X_BW1 + 0.01, YC - SLOT / 2, BW_Y1 + 0.01, ZC - SLOT / 2, ZC + SLOT / 2),
         # servo tab screw pilots (through the mount plate along x)
         (X_TAB_TOP - 3.1, X_TAB_TOP + 0.1, YC - 0.8, YC + 0.8, (SV_Z0 + TAB_Z0) / 2 - 0.8, (SV_Z0 + TAB_Z0) / 2 + 0.8),
         (X_TAB_TOP - 3.1, X_TAB_TOP + 0.1, YC - 0.8, YC + 0.8, (SV_Z1 + TAB_Z1) / 2 - 0.8, (SV_Z1 + TAB_Z1) / 2 + 0.8),
@@ -422,6 +434,9 @@ def lid_boxes():
             adds.append((cx, cx + s, D1_PCB_Y + D1_PCB_T + 0.1, DEPTH, cz, cz + s))
     sx = (X_TAB_TOP + TAB_T + X_SV_BOTTOM) / 2
     adds.append((sx - 1.5, sx + 1.5, SV_Y1 + 0.2, DEPTH, SV_Z0 + 4, SV_Z0 + 7))
+    # tongue down into the bearing-wall slot: closes it over part A's shaft
+    tw = SHAFT_D / 2
+    adds.append((X_BW0 + 0.2, min(X_BW1, OPEN_X0) - 0.05, YC + SHAFT_D / 2 + SHAFT_CL, DEPTH, ZC - tw, ZC + tw))
     return adds
 
 
@@ -493,8 +508,11 @@ def part_a_sdf(X, Y, Z, alpha=0.0):
     chan = np.maximum.reduce([np.abs(r - R_S) - CH_W / 2, _wedge(u, v, PHI1 + END_WALL_DEG, E1), X - (X_A0 + CH_D)])
     horn = np.maximum(X_A1 - HORN_T - X, _horn_shape(u, v, r))
     screw = np.maximum(X_A1 - 3.2 - X, r - 2.6)
-    boss = np.maximum(_slab(X, X_B0 - 0.2, X_A0 + 0.5), r - BOSS_D / 2)
-    return np.minimum(np.maximum.reduce([body, -chan, -horn, -screw]), boss)
+    boss = np.maximum(_slab(X, X_BOSS_END, X_A0 + 0.5), r - BOSS_D / 2)
+    # stub shaft on the axis, 0.4 mm chamfer at its tip
+    shaft = np.maximum(_slab(X, X_SHAFT_END, X_BOSS_END + 0.5),
+                       r - SHAFT_D / 2 + np.maximum(0.0, X_SHAFT_END + 0.4 - X))
+    return np.minimum.reduce([np.maximum.reduce([body, -chan, -horn, -screw]), boss, shaft])
 
 
 def part_b_sdf(X, Y, Z, beta=0.0):

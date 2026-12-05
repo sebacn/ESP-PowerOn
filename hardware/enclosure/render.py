@@ -68,7 +68,7 @@ def smesh(fn, lo, hi, res):
 
 
 def mesh_a(alpha, res=0.25):
-    return smesh(lambda X, Y, Z: g.part_a_sdf(X, Y, Z, alpha), (g.X_B0 - 0.5, g.YC - R, g.ZC - R), (g.X_A1 + 0.5, g.YC + R, g.ZC + R), res)
+    return smesh(lambda X, Y, Z: g.part_a_sdf(X, Y, Z, alpha), (g.X_SHAFT_END - 0.5, g.YC - R, g.ZC - R), (g.X_A1 + 0.5, g.YC + R, g.ZC + R), res)
 
 
 def mesh_b(beta, res=0.25):
