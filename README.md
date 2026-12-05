@@ -158,20 +158,20 @@ With the LED off and on, compare the `adc` field from `/api/status` and set `kPo
 
 [hardware/enclosure](hardware/enclosure/README.md) is a 3D-printed box that holds the D1 mini, the SG90, the pusher, and the photoresistor. Its back is taped to the PC front panel over the power button, and the photoresistor looks through a hole at the power LED, 10 mm left of the button. Each variant has two bases: one for a flat front panel (mini-PC), and one with a foot taped to the desk for a laptop side edge. The pusher swings through an opening in the lid, so the box is only 18.1 mm deep.
 
-### Two variants
+### Three variants
 
-The pusher, servo, photoresistor, lid opening, and button and LED positions are the same in both. They differ in where the D1 mini goes:
+The pusher, servo, photoresistor, lid opening, and button and LED positions are the same in all three. They differ in where the D1 mini goes:
 
-| | Tall | Wide |
-| --- | --- | --- |
-| Outside (with lid) | 63.7 × 71.5 × 18.1 mm | 102.5 × 41.9 × 18.1 mm |
-| Walls, back plate, lid | 1.6 mm | 1.6 mm |
-| D1 mini | Above the servo, mounted flipped (ESP-12F, USB and reset button toward the back plate) | 5 mm right of the servo and 5 mm below the top wall, not flipped (CH340, USB and reset button toward the lid) |
-| Reset button | Under a Ø2.4 hole in the top wall, 0.5 mm below it | Under a Ø2.4 hole in the top wall, about 4.5 mm below it |
-| Micro-USB opening (right wall) | 12 mm high × 11.4 mm, centre 56.1 mm above the bottom | 12 mm high × 9.5 mm, centre 22.5 mm above the bottom |
-| Interactive 3D view | [Open](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/viewer/) | [Open](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/variant_wide/viewer/) |
-| Files and build notes | [hardware/enclosure](hardware/enclosure/README.md) | [hardware/enclosure/variant_wide](hardware/enclosure/variant_wide/README.md) |
-| 1:1 A4 fit-check drawing | Make one with `stl_to_a4.py` | [base_panel_wide_1to1_A4.pdf](hardware/enclosure/variant_wide/drawings/base_panel_wide_1to1_A4.pdf) |
+| | Tall | Wide | Upright |
+| --- | --- | --- | --- |
+| Outside (with lid) | 63.7 × 71.5 × 18.1 mm | 102.5 × 41.9 × 18.1 mm | 95.7 × 41.9 × 18.1 mm |
+| Walls, back plate, lid | 1.6 mm | 1.6 mm | 1.6 mm |
+| D1 mini | Above the servo, mounted flipped (ESP-12F, USB and reset button toward the back plate) | 5 mm right of the servo and 5 mm below the top wall, not flipped (CH340, USB and reset button toward the lid) | Standing upright 5 mm right of the servo and 2 mm from the right wall, turned over (ESP-12F toward the lid) |
+| Reset button | Under a Ø2.4 hole in the top wall, 0.5 mm below it | Under a Ø2.4 hole in the top wall, about 4.5 mm below it | Behind a Ø2.4 hole in the right wall, 1.5 mm inside it |
+| Micro-USB opening | Right wall, 12 mm high × 11.4 mm, centre 56.1 mm above the bottom | Right wall, 12 mm high × 9.5 mm, centre 22.5 mm above the bottom | Top wall, 12 mm wide × 10.9 mm, centre 16.4 mm in from the right edge |
+| Interactive 3D view | [Open](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/viewer/) | [Open](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/variant_wide/viewer/) | [Open](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/variant_upright/viewer/) |
+| Files and build notes | [hardware/enclosure](hardware/enclosure/README.md) | [hardware/enclosure/variant_wide](hardware/enclosure/variant_wide/README.md) | [hardware/enclosure/variant_upright](hardware/enclosure/variant_upright/README.md) |
+| 1:1 A4 fit-check drawing | Make one with `stl_to_a4.py` | [base_panel_wide_1to1_A4.pdf](hardware/enclosure/variant_wide/drawings/base_panel_wide_1to1_A4.pdf) | [base_panel_upright_1to1_A4.pdf](hardware/enclosure/variant_upright/drawings/base_panel_upright_1to1_A4.pdf) |
 
 The 3D views rotate, hide parts, see through the walls, cut a section, explode the assembly, and move the servo to show the pusher working.
 
@@ -185,9 +185,15 @@ The 3D views rotate, hide parts, see through the walls, cut a section, explode t
 
 [![Wide enclosure assembly](hardware/enclosure/variant_wide/images/render_assembly.png)](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/variant_wide/viewer/)
 
+**Upright variant**
+
+[![Upright enclosure layout](hardware/enclosure/variant_upright/images/enclosure_layout.png)](hardware/enclosure/variant_upright/README.md)
+
+[![Upright enclosure assembly](hardware/enclosure/variant_upright/images/render_assembly.png)](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/variant_upright/viewer/)
+
 ### Pusher
 
-The pusher has two parts with one pen spring between them. Part A is on the servo horn; part B carries the finger and is driven through the spring, so the servo cannot press harder than the spring allows. Release pulls B back directly. `hardware/enclosure/make_stl.py` reads `kDefaultRestAngle` (70) and `kDefaultPushAngle` (20) from `include/config.h`: 25° to reach the button, then 25° of spring compression. `ENCLOSURE_VARIANT=wide` builds the wide variant; the default is tall.
+The pusher has two parts with one pen spring between them. Part A is on the servo horn; part B carries the finger and is driven through the spring, so the servo cannot press harder than the spring allows. Release pulls B back directly. `hardware/enclosure/make_stl.py` reads `kDefaultRestAngle` (70) and `kDefaultPushAngle` (20) from `include/config.h`: 25° to reach the button, then 25° of spring compression. `ENCLOSURE_VARIANT=wide` or `ENCLOSURE_VARIANT=upright` builds those variants; the default is tall.
 
 [![Pusher at rest, contact and pressed](hardware/enclosure/images/pusher_mechanism.png)](hardware/enclosure/README.md)
 
@@ -284,6 +290,7 @@ MQTT over WSS on this board cannot load the ESP32 CA bundle. The socket is check
 | `docs/schematic-d1mini.pdf` | D1 mini wiring: D-pins, GPIO numbers, micro-USB power |
 | `hardware/enclosure/` | 3D-printed enclosure and two-part spring pusher: STL files, generator, fit check, drawings |
 | `hardware/enclosure/variant_wide/` | Wide enclosure variant (D1 mini beside the servo): STL files, drawings, 1:1 A4 PDF, 3D viewer |
+| `hardware/enclosure/variant_upright/` | Upright enclosure variant (D1 mini standing beside the servo, USB on top): STL files, drawings, 1:1 A4 PDF, 3D viewer |
 | `hardware/enclosure/stl_to_a4.py` | 1:1 A4 black-and-white top view of a base STL, for a paper fit check |
 | `docs/d1_mini_pinout.py` | D1 mini pinout drawing, `docs/d1-mini-pinout.png` |
 | `lib/` | Local libraries, if you add any |

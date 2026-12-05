@@ -14,8 +14,9 @@ A 3D-printed box for the whole device: a WeMos D1 mini, an SG90 servo, a two-par
 | --- | --- | --- | --- |
 | Tall (this folder) | above the servo, mounted flipped | 63.7 × 71.5 × 18.1 mm | `stl/`, `images/`, `viewer/` |
 | [Wide](variant_wide/README.md) | right of the servo, 5 mm gap, not flipped | 102.5 × 41.9 × 18.1 mm | `variant_wide/` |
+| [Upright](variant_upright/README.md) | right of the servo standing upright, USB through the top wall, reset through the right wall | 95.7 × 41.9 × 18.1 mm | `variant_upright/` |
 
-The scripts build the tall variant by default; set `ENCLOSURE_VARIANT=wide` for the wide one. `stl_to_a4.py` makes a 1:1 A4 drawing of a base STL for a paper fit check.
+The scripts build the tall variant by default; set `ENCLOSURE_VARIANT=wide` or `ENCLOSURE_VARIANT=upright` for the others. `stl_to_a4.py` makes a 1:1 A4 drawing of a base STL for a paper fit check.
 
 ## How the pusher works
 
