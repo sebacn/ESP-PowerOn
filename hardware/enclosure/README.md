@@ -82,11 +82,26 @@ Bought parts:
 | Outside | 63.7 × 72.5 mm, 18.1 mm deep with the lid (laptop base: 50 mm deep foot). Parts A and B stand up to 5.7 mm out of the lid opening |
 | Button | Centre 5 mm above the bottom face. Window in the back plate 14 × 10 mm (fits a Ø9 round or 13 × 4 oblong button) |
 | LED / photoresistor | 10 mm left of the button centre. Ø3 hole, LDR pocket for a 5 mm head behind it |
-| D1 mini | Top right, mounted **flipped**: ESP-12F, micro-USB and reset button face the back plate, USB still through the right wall. PCB 8 mm off the back plate on four corner supports. The reset button sits on the top edge under a Ø2.4 hole in the top wall: press it with a toothpick or paper clip |
+| D1 mini | Top right, mounted **flipped**: ESP-12F, micro-USB and reset button face the back plate, USB still through the right wall. PCB 8 mm off the back plate on three corner supports (none at the reset-button notch). The reset button sits in the board's notch on the top edge, under a 5.5 × 2.4 mm slot in the top wall: press it with a toothpick or paper clip |
+| D1 mini holders | Checked against the KiCad footprint `WEMOS_D1_mini_light` (see below). Corner supports and lid pins sit at the two antenna-end corners and the USB-end corner of the 5V side, none at the reset-button notch |
 | Pin rows | The D1 mini's pin rows run along its top and bottom edges. 2 mm free above the top row (to the top wall) and 5.7 mm below the bottom row, and the lid's lip is cut away beside them, so wires can pass with the lid on |
 | SG90 | Bottom right, shaft pointing left, tabs screwed to a mount plate, held by a lid pin |
 | Pusher | Over the button. A rib keeps B on A's boss. The lid has an opening the pusher swings through, so the box is only as deep as the servo |
 | C1 | Cradle in the bottom left. C2, F1, R1 and the wires are soldered on wires in the free space |
+
+
+## D1 mini footprint and holders
+
+The holders were checked against the KiCad library footprint `WEMOS_D1_mini_light` (the WEMOS dimension PDF is a drawing with no readable text). All three variants use these numbers:
+
+| | D1 mini | Holders |
+| --- | --- | --- |
+| Board | 34.2 × 25.6 mm, antenna-end corners rounded R2 | Corner supports 2.2 × 2.2 mm under the PCB |
+| Pin rows | 8 pins at 2.54 mm, 1.37 mm in from the long edges, centred along the board: first and last pin 8.21 mm from the ends | Nothing within 1.2 mm of any pin on either face; on the narrow side the lid's lip is cut away beside the whole row |
+| Antenna end | No-copper antenna strip 6.8 mm deep across the board | Only plastic there: two corner supports, locators 5.5 mm long on the straight part of the long edges (the first 2 mm are the rounded corner), and two lid pins 1.5 mm in from the end so they press on the PCB, not past the rounded corner |
+| Reset button | Sits in a 2.54 × 6.9 mm notch at the USB-end corner of the RST/3V3 side | No support, locator or lid pin at that corner, since there is no PCB there. The stick slot is 5.5 mm long, 1.0–6.5 mm from the USB end, so it covers the button wherever it sits in the notch |
+
+Clone boards vary by about 0.5 mm. If yours has no notch, or the button is somewhere else, the slot still lines up as long as the button is within 6.5 mm of the USB end.
 
 ## Assemble
 
@@ -97,7 +112,7 @@ Bought parts:
 5. **Servo into the base.** Slide the servo with A and B into the mount-plate slot from the open front. The tabs sit behind the plate. Screw both tabs to the plate with a short screwdriver.
 6. **Photoresistor.** Push the photoresistor into the pocket next to the button window, head toward the back plate, leads toward the front.
 7. **Wiring** (main README and the D1 mini drawing): servo signal to D5, servo + through F1 to 5V, servo − to G, C1 and C2 across servo 5 V and GND close to the servo, LDR from 3V3 to A0, 10 kΩ from A0 to G. C1 goes in the cradle.
-8. **D1 mini.** Turn the D1 mini over (ESP-12F toward the back plate) and lay it on its corner supports with the micro-USB in the right-wall opening and the reset button on the top edge, under the top-wall hole. Solder the wires on the side that faces you.
+8. **D1 mini.** Turn the D1 mini over (ESP-12F toward the back plate) and lay it on its corner supports with the micro-USB in the right-wall opening and the reset button on the top edge, under the top-wall slot. Solder the wires on the side that faces you.
 9. **Lid.** Snap it on; parts A and B come through its opening. Its pins hold the D1 mini and the servo down. The lip has gaps where the servo and the finger come close to the walls.
 10. **Mount.** Cut the tape out around the button window and the LED hole.
     - Panel base: stick the back plate to the front panel with the button centred in the window.
