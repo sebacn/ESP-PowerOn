@@ -34,14 +34,16 @@ def check_manifold(tris, dec=6):
 
 
 # ---------- exact mesher for unions of axis-aligned boxes ----------
-def box_mesh(adds, cuts, adds_after=()):
-    """Watertight mesh of union(adds) minus union(cuts), plus union(adds_after)."""
+def box_mesh(adds, cuts, adds_after=(), extra=((), (), ())):
+    """Watertight mesh of union(adds) minus union(cuts), plus union(adds_after).
+    extra: additional grid planes (xs, ys, zs) that subdivide the faces, e.g. for rounding."""
     rnd = lambda bs: [tuple(round(float(c), 5) for c in b) for b in bs]
     adds, cuts, adds_after = rnd(adds), rnd(cuts), rnd(adds_after)
     allb = list(adds) + list(cuts) + list(adds_after)
-    xs = sorted({b[i] for b in allb for i in (0, 1)})
-    ys = sorted({b[i] for b in allb for i in (2, 3)})
-    zs = sorted({b[i] for b in allb for i in (4, 5)})
+    ex = [{round(float(c), 5) for c in e} for e in extra]
+    xs = sorted({b[i] for b in allb for i in (0, 1)} | ex[0])
+    ys = sorted({b[i] for b in allb for i in (2, 3)} | ex[1])
+    zs = sorted({b[i] for b in allb for i in (4, 5)} | ex[2])
     xs, ys, zs = map(np.array, (xs, ys, zs))
     cx, cy, cz = (xs[:-1] + xs[1:]) / 2, (ys[:-1] + ys[1:]) / 2, (zs[:-1] + zs[1:]) / 2
     X, Y, Z = np.meshgrid(cx, cy, cz, indexing="ij")
@@ -76,6 +78,60 @@ def box_mesh(adds, cuts, adds_after=()):
                 else:
                     tris += [[q0, q1, q2], [q0, q2, q3]]
     return np.array(tris)
+
+
+# ---------- rounded outer edges ----------
+ROUND_STEPS = 6   # facets per 45 degrees of a fillet
+
+
+def fillet_planes(lo, hi, r_lo, r_hi, n=ROUND_STEPS):
+    """Grid planes inside each fillet zone, spaced so the facets span equal angles."""
+    out = ([], [], [])
+    for a in range(3):
+        for b, r, sgn in ((lo[a], r_lo[a], 1), (hi[a], r_hi[a], -1)):
+            if r > 0:
+                out[a].extend(b + sgn * (r - r * np.tan(np.radians(45.0 * k / n))) for k in range(n + 1))
+    return out
+
+
+def round_edges(tris, lo, hi, r_lo, r_hi, where=None):
+    """Turn the edges of the outer box lo..hi into fillets by moving vertices.
+    r_lo / r_hi: fillet radius on the low / high face of each axis (0 = leave square).
+    Each corner square of the cross-section (concentric squares inside it) is mapped
+    onto the quarter disc (concentric arcs), so cut-outs that cross the zone stay
+    planar and the mesh keeps its topology (still watertight)."""
+    v = tris.reshape(-1, 3).astype(float).copy()
+    lo, hi, r_lo, r_hi = map(lambda a: np.asarray(a, float), (lo, hi, r_lo, r_hi))
+    inner_lo = np.where(r_lo > 0, lo + r_lo, -np.inf)
+    inner_hi = np.where(r_hi > 0, hi - r_hi, np.inf)
+    c = np.clip(v, inner_lo, inner_hi)
+    d = v - c
+    rad = np.where(d < 0, np.where(r_lo > 0, r_lo, 1.0), np.where(r_hi > 0, r_hi, 1.0))
+    e = d / rad
+    m = np.abs(e).max(1)
+    n = np.linalg.norm(e, axis=1)
+    sel = (n > 1e-12) & np.all(v >= lo - 1e-6, 1) & np.all(v <= hi + 1e-6, 1)
+    if where is not None:
+        sel &= where(v)
+    f = np.ones(len(v))
+    f[sel] = m[sel] / n[sel]
+    v = c + d * f[:, None]
+    return v.reshape(tris.shape)
+
+
+def rounded_box_mesh(adds, cuts, spec):
+    """box_mesh plus fillets. spec: list of dicts with lo, hi, r_lo, r_hi and an optional
+    vertex filter 'where'; their fillet planes are all added to the grid first."""
+    extra = ([], [], [])
+    for z in spec:
+        for a, pl in enumerate(fillet_planes(z["lo"], z["hi"], z["r_lo"], z["r_hi"])):
+            extra[a].extend(pl)
+        for a, pl in enumerate(z.get("planes", ((), (), ()))):
+            extra[a].extend(pl)
+    t = box_mesh(adds, cuts, extra=extra)
+    for z in spec:
+        t = round_edges(t, z["lo"], z["hi"], z["r_lo"], z["r_hi"], z.get("where"))
+    return t
 
 
 # ---------- implicit (voxel + marching cubes) mesher ----------

@@ -8,7 +8,7 @@ import json
 import os
 import numpy as np
 import geometry as g
-from meshing import box_mesh, mc_mesh, sdf_mesh
+from meshing import box_mesh, mc_mesh, sdf_mesh, rounded_box_mesh
 
 OUT = os.path.join(g.OUT_DIR, "viewer")
 os.makedirs(OUT, exist_ok=True)
@@ -60,8 +60,8 @@ R = max(g.A_REACH, g.R_TIP) + 3
 # enclosure
 for laptop, name in ((False, "base_panel"), (True, "base_laptop")):
     a, c = g.base_boxes(laptop)
-    add(name, "Base (laptop, desk foot)" if laptop else "Base (panel)", "static", "#c9c6bd", box_mesh(a, c))
-add("lid", "Lid", "static", "#aeb6c9", box_mesh(g.lid_boxes(), g.lid_cuts()))
+    add(name, "Base (laptop, desk foot)" if laptop else "Base (panel)", "static", "#c9c6bd", rounded_box_mesh(a, c, g.base_round_spec(laptop)))
+add("lid", "Lid", "static", "#aeb6c9", rounded_box_mesh(g.lid_boxes(), g.lid_cuts(), g.lid_round_spec()))
 # pusher
 add("part_a", "Part A (on horn)", "A", "#ef8a4a",
     sdf_mesh(lambda X, Y, Z: g.part_a_sdf(X, Y, Z, 0.0), (g.X_B0 - 0.5, g.YC - R, g.ZC - R), (g.X_A1 + 0.5, g.YC + R, g.ZC + R), 0.24))

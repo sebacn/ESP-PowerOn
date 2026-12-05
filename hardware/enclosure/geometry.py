@@ -144,6 +144,11 @@ D1_RIGHT_GAP = 2.0       # upright variant: free space between the D1 mini's rig
 if VARIANT == "upright":
     D1_PCB_Y = 7.5       # USB, CH340 and reset toward the back plate; leaves room for the USB plug
 
+# rounded outer edges of the base and lid (the base/lid seam stays square, so the
+# closed box reads as one block)
+EDGE_R = 1.0
+FOOT_TOP_R = 0.6         # laptop foot: its top edges (the foot plate is only 1.6 mm thick)
+
 # laptop foot
 FOOT_LEN = 50.0
 # ====================================================================
@@ -326,6 +331,42 @@ def base_boxes(laptop=False):
     ]
     cuts += snap_grooves()
     return adds, cuts
+
+
+def base_round_spec(laptop=False):
+    """Fillets on the base's outer edges: around the back face, the four corners and the
+    floor's front edge (or the foot's far end). The wall rims that meet the lid stay square."""
+    r = EDGE_R
+    y1 = FOOT_LEN if laptop else DEPTH + LID_T
+    spec = [dict(lo=(X_OUT0, 0, Z_OUT0), hi=(X_OUT1, y1, Z_OUT1), r_lo=(r, r, r), r_hi=(r, r, r))]
+    if laptop:   # the foot's top edges, from 1 mm past the lid onwards
+        yf = DEPTH + LID_T + 1.0
+        spec[0]["where"] = lambda v: v[:, 1] < yf - 1e-6
+        spec.append(dict(lo=(X_OUT0, 0, Z_OUT0), hi=(X_OUT1, FOOT_LEN, Z_IN0), r_lo=(r, 0, r),
+                         r_hi=(r, r, FOOT_TOP_R), where=lambda v: v[:, 1] >= yf - 1e-6, planes=((), (yf,), ())))
+    return spec
+
+
+def round_mask(X, Y, Z, spec):
+    """True where a point is inside the fillets of spec (for voxel renders)."""
+    P = np.stack(np.broadcast_arrays(X, Y, Z), -1).astype(float)
+    ok = np.ones(P.shape[:-1], bool)
+    for z in spec:
+        lo, hi, rl, rh = (np.asarray(z[k], float) for k in ("lo", "hi", "r_lo", "r_hi"))
+        c = np.clip(P, np.where(rl > 0, lo + rl, -np.inf), np.where(rh > 0, hi - rh, np.inf))
+        d = P - c
+        e = d / np.where(d < 0, np.where(rl > 0, rl, 1.0), np.where(rh > 0, rh, 1.0))
+        out = (np.linalg.norm(e, axis=-1) > 1.0) & (np.abs(e).max(-1) <= 1.0 + 1e-9)
+        if "where" in z:
+            out &= z["where"](P.reshape(-1, 3)).reshape(out.shape)
+        ok &= ~out
+    return ok
+
+
+def lid_round_spec():
+    """Fillets on the lid's outer face edges and its corners; the edge on the floor stays square."""
+    r = EDGE_R
+    return [dict(lo=(X_OUT0, DEPTH, Z_IN0), hi=(X_OUT1, DEPTH + LID_T, Z_OUT1), r_lo=(r, 0, 0), r_hi=(r, r, r))]
 
 
 def d1_openings():

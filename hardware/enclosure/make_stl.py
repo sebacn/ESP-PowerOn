@@ -2,7 +2,7 @@
 import os
 import numpy as np
 import geometry as g
-from meshing import box_mesh, sdf_mesh, write_stl, check_manifold
+from meshing import rounded_box_mesh, sdf_mesh, write_stl, check_manifold
 
 OUT = os.path.join(g.OUT_DIR, "stl")
 os.makedirs(OUT, exist_ok=True)
@@ -50,8 +50,8 @@ def main():
     parts = {}
     for name, laptop in (("1_base_panel.stl", False), ("1_base_laptop.stl", True)):
         adds, cuts = g.base_boxes(laptop)
-        parts[name] = to_bed(rot_x(mirror_x(box_mesh(adds, cuts)), 90))       # back plate on the bed
-    parts["2_lid.stl"] = to_bed(rot_x(mirror_x(box_mesh(g.lid_boxes(), g.lid_cuts())), -90))  # outer face on the bed
+        parts[name] = to_bed(rot_x(mirror_x(rounded_box_mesh(adds, cuts, g.base_round_spec(laptop))), 90))       # back plate on the bed
+    parts["2_lid.stl"] = to_bed(rot_x(mirror_x(rounded_box_mesh(g.lid_boxes(), g.lid_cuts(), g.lid_round_spec())), -90))  # outer face on the bed
     parts["3_pusher_part_A.stl"] = to_bed(rot_y(mirror_x(part_a_mesh()), -90))     # horn-pocket face on the bed
     parts["4_pusher_part_B.stl"] = to_bed(rot_y(mirror_x(part_b_mesh()), 90))    # flat face on the bed
     for name, t in parts.items():
