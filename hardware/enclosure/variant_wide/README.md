@@ -4,7 +4,7 @@ The same pusher, servo, photoresistor and lid opening as the [main enclosure](..
 
 | | Main (tall) | Wide |
 | --- | --- | --- |
-| Outside, with lid | 63.7 × 71.5 × 18.1 mm | **102.5 × 41.9 × 18.1 mm** |
+| Outside, with lid | 63.7 × 72.5 × 18.1 mm | **102.5 × 41.9 × 18.1 mm** |
 | D1 mini | above the servo, mounted flipped | right of the servo with 5 mm free space, 5 mm below the top wall, not flipped |
 
 **[Interactive 3D view](https://sebacn.github.io/ESP-PowerOn/hardware/enclosure/variant_wide/viewer/)**
@@ -17,6 +17,7 @@ The same pusher, servo, photoresistor and lid opening as the [main enclosure](..
 
 - **D1 mini:** 5 mm right of the servo body and 5 mm below the inner top wall (measured from the PCB's top edge; the reset button sticks out about 0.5 mm), micro-USB through the right wall. It is not flipped: the ESP-12F faces the back plate, and the CH340, micro-USB and reset button face the lid, as on a board lying face-up on the desk. The PCB sits 6.5 mm off the back plate on four corner supports, and two lid pins at each end hold it down.
 - **Reset button:** under a Ø2.4 hole in the top wall, as in the main variant. The button is about 4.5 mm below the wall; use a toothpick or a straightened paper clip.
+- **Pin rows:** along the D1 mini's top and bottom edges, with 5 mm free above (to the top wall) and 6.6 mm below; the lid's lip is cut away beside them, so wires can pass with the lid on.
 - **F1 PTC:** fits in the free space above the servo.
 - **Lid lip:** besides the gaps by the servo and the finger, it has no lip over the pusher at the top, where the top wall is close to part A.
 
