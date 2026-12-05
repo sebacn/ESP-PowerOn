@@ -34,7 +34,7 @@ def to_bed(t):
 
 
 def part_a_mesh(res=0.14):
-    lo = (g.X_B0 - 0.5, g.YC - g.A_REACH - 0.5, g.ZC - g.A_REACH - 0.5)
+    lo = (g.X_SHAFT_END - 0.5, g.YC - g.A_REACH - 0.5, g.ZC - g.A_REACH - 0.5)
     hi = (g.X_A1 + 0.5, g.YC + g.A_REACH + 0.5, g.ZC + g.A_REACH + 0.5)
     return sdf_mesh(lambda X, Y, Z: g.part_a_sdf(X, Y, Z, 0.0), lo, hi, res)
 
