@@ -12,7 +12,7 @@ A 3D-printed box for the whole device: a WeMos D1 mini, an SG90 servo, a two-par
 
 | Variant | D1 mini | Outside with lid | Files |
 | --- | --- | --- | --- |
-| Tall (this folder) | above the servo, mounted flipped | 63.7 × 71.5 × 18.1 mm | `stl/`, `images/`, `viewer/` |
+| Tall (this folder) | above the servo, mounted flipped | 63.7 × 72.5 × 18.1 mm | `stl/`, `images/`, `viewer/` |
 | [Wide](variant_wide/README.md) | right of the servo, 5 mm gap, not flipped | 102.5 × 41.9 × 18.1 mm | `variant_wide/` |
 | [Upright](variant_upright/README.md) | right of the servo standing upright, USB through the top wall, reset through the right wall | 95.7 × 41.9 × 18.1 mm | `variant_upright/` |
 
@@ -59,6 +59,7 @@ A 0.5 × 6 × 15 spring is roughly 0.4–0.7 N/mm, which gives about 1.2–2 N o
 | `stl/1_base_panel.stl` | 1 | For a flat front panel (mini-PC). Back plate on the bed |
 | `stl/1_base_laptop.stl` | 1 | Instead of the panel base, for a laptop side edge. Same box with a 50 mm foot taped to the desk |
 | `stl/2_lid.stl` | 1 | Snap-fit lid with the pusher opening, outer face on the bed |
+| `drawings/base_panel_tall_1to1_A4.pdf` | - | 1:1 A4 top view of the panel base for a paper fit check: print at 100 % |
 | `stl/3_pusher_part_A.stl` | 1 | Horn-pocket face on the bed |
 | `stl/4_pusher_part_B.stl` | 1 | Flat face on the bed, tab up |
 
@@ -78,10 +79,11 @@ Bought parts:
 
 | | Position |
 | --- | --- |
-| Outside | 63.7 × 71.5 mm, 18.1 mm deep with the lid (laptop base: 50 mm deep foot). Parts A and B stand up to 5.7 mm out of the lid opening |
+| Outside | 63.7 × 72.5 mm, 18.1 mm deep with the lid (laptop base: 50 mm deep foot). Parts A and B stand up to 5.7 mm out of the lid opening |
 | Button | Centre 5 mm above the bottom face. Window in the back plate 14 × 10 mm (fits a Ø9 round or 13 × 4 oblong button) |
 | LED / photoresistor | 10 mm left of the button centre. Ø3 hole, LDR pocket for a 5 mm head behind it |
 | D1 mini | Top right, mounted **flipped**: ESP-12F, micro-USB and reset button face the back plate, USB still through the right wall. PCB 8 mm off the back plate on four corner supports. The reset button sits on the top edge under a Ø2.4 hole in the top wall: press it with a toothpick or paper clip |
+| Pin rows | The D1 mini's pin rows run along its top and bottom edges. 2 mm free above the top row (to the top wall) and 5.7 mm below the bottom row, and the lid's lip is cut away beside them, so wires can pass with the lid on |
 | SG90 | Bottom right, shaft pointing left, tabs screwed to a mount plate, held by a lid pin |
 | Pusher | Over the button. A rib keeps B on A's boss. The lid has an opening the pusher swings through, so the box is only as deep as the servo |
 | C1 | Cradle in the bottom left. C2, F1, R1 and the wires are soldered on wires in the free space |

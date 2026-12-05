@@ -119,6 +119,8 @@ D1_PCB_T = 1.0
 # top wall with a stick.
 D1_RST_FROM_USB = 5.75   # reset button centre from the USB end of the PCB
 D1_RST_W, D1_RST_T = 3.5, 1.8   # button length along the edge, height off the PCB
+D1_PIN0 = 4.3            # first header pin centre from the antenna end; 8 pins at 2.54 mm
+D1_TALL_TOP_GAP = 2.0    # tall variant: free space between the D1 mini's top (pin) edge and the top wall
 RST_HOLE = 2.4           # stick hole in the top wall
 # The lid has an opening the pusher swings through, so the box only has to be as
 # deep as the servo; parts A and B stand out of the lid.
@@ -197,7 +199,7 @@ if VARIANT == "tall":
     D1_X0 = D1_X1 - D1_L
     D1_Z0 = max(ZC + A_R, TAB_Z1) + 3.5
     D1_Z1 = D1_Z0 + D1_W
-    Z_IN1 = D1_Z1 + 1.0                                      # room for the reset button
+    Z_IN1 = D1_Z1 + D1_TALL_TOP_GAP                          # free space above the top pin row
     RST_Y = D1_PCB_Y - D1_RST_T / 2                          # reset button faces the back plate
 elif VARIANT == "upright":
     # board stands upright: 25.6 mm wide (x), 34.2 mm tall (z), USB on the top edge
@@ -276,10 +278,17 @@ def base_boxes(laptop=False):
             adds.append((xs[0], xs[1], PLATE, D1_PCB_Y, zs[0], zs[1]))
             lz = sorted((cz - sz * 0.3, cz - sz * 1.8))           # locator outside the z edge
             adds.append((xs[0], xs[1], PLATE, D1_PCB_Y + D1_PCB_T + 1.5, lz[0], lz[1]))
-    lx = sorted((D1_X0 - 0.3, D1_X0 - 1.8))                         # locator outside the left edge
-    adds.append((lx[0], lx[1], PLATE, D1_PCB_Y + D1_PCB_T + 1.5, D1_Z0 + 6, D1_Z1 - 6))
-    if VARIANT == "upright":                                        # and the right edge, below the reset button
-        adds.append((D1_X1 + 0.3, D1_X1 + 1.8, PLATE, D1_PCB_Y + D1_PCB_T + 1.5, D1_Z0 + 6, RST_Z - 4))
+    ly1 = D1_PCB_Y + D1_PCB_T + 1.5
+    if VARIANT == "upright":
+        # The pin rows run along the left and right edges: keep those edges open for soldering and
+        # wires, and locate the board sideways with short tabs outside the pin zone instead.
+        pz0, pz1 = D1_Z0 + D1_PIN0 - 1.6, D1_Z0 + D1_PIN0 + 7 * 2.54 + 1.6
+        for x0, x1 in ((D1_X0 - 1.8, D1_X0 - 0.3), (D1_X1 + 0.3, D1_X1 + 1.8)):
+            adds.append((x0, x1, PLATE, ly1, D1_Z0 + 0.3, min(D1_Z0 + 2.2, pz0)))          # below the pins
+        adds.append((D1_X0 - 1.8, D1_X0 - 0.3, PLATE, ly1, pz1 + 1.0, D1_Z1 - 0.5))        # above them, left
+    else:
+        lx = sorted((D1_X0 - 0.3, D1_X0 - 1.8))                     # locator outside the left edge
+        adds.append((lx[0], lx[1], PLATE, ly1, D1_Z0 + 6, D1_Z1 - 6))
     # C1 cradle: two U-clips
     for zc in (C1_Z0 + 3, C1_Z1 - 3):
         adds += [(C1_X - 6.0, C1_X - 5.2, PLATE, PLATE + 7, zc - 1.5, zc + 1.5),
@@ -360,6 +369,12 @@ def lid_cuts():
     sx1 = X_OUT1 + 1 if VARIANT == "tall" else X_SV_BOTTOM + 0.5
     cuts = [(X_CASE_TOP - 0.5, sx1, DEPTH - 5, lip, TAB_Z0 - 0.5, TAB_Z1 + 0.5),          # servo
             (-4.0, 4.0, DEPTH - 5, lip, Z_OUT0 - 1, Z_IN0 + 3.0)]                        # finger at rest
+    # no lip beside the D1 mini's pin rows, so wires can pass there with the lid on
+    p0, p1 = D1_PIN0 - 2.1, D1_PIN0 + 7 * 2.54 + 2.1             # pin zone plus 0.5 mm
+    if VARIANT == "upright":                                  # pins on the left/right edges: right wall
+        cuts.append((D1_X1 + 0.01, X_OUT1 + 1, DEPTH - 5, lip, D1_Z0 + p0, D1_Z0 + p1))
+    else:                                                     # pins on the top/bottom edges: top wall
+        cuts.append((D1_X0 + p0, D1_X0 + p1, DEPTH - 5, lip, D1_Z1 + 0.01, Z_OUT1 + 1))
     if VARIANT in ("wide", "upright"):   # the top wall is close above the pusher disc: no lip there
         cuts.append((OPEN_X0, OPEN_X1, DEPTH - 5, lip, Z_IN1 - 3.0, Z_OUT1 + 1))
     if OPEN_H > 0:
