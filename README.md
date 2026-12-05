@@ -166,6 +166,7 @@ The pusher, servo, photoresistor, lid opening, and button and LED positions are 
 | --- | --- | --- | --- |
 | Outside (with lid) | 63.7 × 72.5 × 18.1 mm | 102.5 × 41.9 × 18.1 mm | 95.7 × 41.9 × 18.1 mm |
 | Walls, back plate, lid | 1.6 mm | 1.6 mm | 1.6 mm |
+| Outer edges | Rounded R1 | Rounded R1 | Rounded R1 |
 | Free space beside the D1 mini's pin rows (for soldering and wires, lid on) | 2 mm above, 5.7 mm below | 5 mm above, 6.6 mm below | 5 mm left (to the servo), 2 mm right |
 | D1 mini | Above the servo, mounted flipped (ESP-12F, USB and reset button toward the back plate) | 5 mm right of the servo and 5 mm below the top wall, not flipped (CH340, USB and reset button toward the lid) | Standing upright 5 mm right of the servo and 2 mm from the right wall, turned over (ESP-12F toward the lid) |
 | Reset button | Under a 5.5 × 2.4 mm slot in the top wall, up to 4.5 mm below it | Under a 5.5 × 2.4 mm slot in the top wall, up to 7.5 mm below it | Behind a 5.5 × 2.4 mm slot in the right wall, up to 4.5 mm inside it |

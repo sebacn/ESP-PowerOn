@@ -48,10 +48,15 @@ contours = [c for c in contours if np.ptp(c, axis=0).max() * RES > 0.5]         
 to_mm = lambda c: np.c_[gx[0] + c[:, 1] * RES, gy[0] + c[:, 0] * RES]
 
 # openings in the contact face (inside the outer outline), incl. notches open to an edge
+# The outer edges may be rounded, so the contact face can stop short of the outline by the
+# fillet radius: look for openings only inside that inset, and snap notches back to the outline.
+bx_, by_ = bottom[:, :, 0], bottom[:, :, 1]
+INS = max(bx_.min() - x0, x0 + W - bx_.max(), by_.min() - y0, y0 + H - by_.max(), 0.0) + 0.1
 outer = np.zeros_like(mask)
-outer[np.searchsorted(gy, y0):np.searchsorted(gy, y0 + H), np.searchsorted(gx, x0):np.searchsorted(gx, x0 + W)] = True
+outer[np.searchsorted(gy, y0 + INS):np.searchsorted(gy, y0 + H - INS), np.searchsorted(gx, x0 + INS):np.searchsorted(gx, x0 + W - INS)] = True
 holes, k = ndimage.label(outer & ~mask)
-XS, YS = np.unique(np.round(bottom[:, :, 0], 4)), np.unique(np.round(bottom[:, :, 1], 4))   # true edge positions
+XS = np.unique(np.r_[np.round(bx_, 4).ravel(), x0, x0 + W])         # true edge positions
+YS = np.unique(np.r_[np.round(by_, 4).ravel(), y0, y0 + H])
 openings = []
 for i in range(1, k + 1):
     jj, ii = np.nonzero(holes == i)
@@ -60,8 +65,9 @@ for i in range(1, k + 1):
     if len(jj) * RES * RES < 1.0 or min(bx1 - bx0, by1 - by0) < 0.5:
         continue
     snap = lambda v, vals: vals[np.argmin(np.abs(vals - v))] if np.abs(vals - v).min() < 0.15 else v
-    bx0, bx1 = snap(bx0, XS), snap(bx1, XS)
-    by0, by1 = snap(by0, YS), snap(by1, YS)
+    edge = lambda v, a, b: a if abs(v - a) < INS + 0.15 else (b if abs(v - b) < INS + 0.15 else None)
+    bx0, bx1 = [edge(v, x0, x0 + W) if edge(v, x0, x0 + W) is not None else snap(v, XS) for v in (bx0, bx1)]
+    by0, by1 = [edge(v, y0, y0 + H) if edge(v, y0, y0 + H) is not None else snap(v, YS) for v in (by0, by1)]
     openings.append(dict(x0=bx0, x1=bx1, y0=by0, y1=by1, area=len(jj) * RES * RES))
 openings.sort(key=lambda o: -o["area"])
 

@@ -80,6 +80,7 @@ Bought parts:
 | | Position |
 | --- | --- |
 | Outside | 63.7 × 72.5 mm, 18.1 mm deep with the lid (laptop base: 50 mm deep foot). Parts A and B stand up to 5.7 mm out of the lid opening |
+| Outer edges | Rounded R1 (`EDGE_R` in `geometry.py`): around the taped back face, the four corners, the lid's outer face and the bottom front edge; the laptop foot's top edges R0.6. The base/lid seam stays square, so the closed box reads as one block |
 | Button | Centre 5 mm above the bottom face. Window in the back plate 14 × 10 mm (fits a Ø9 round or 13 × 4 oblong button) |
 | LED / photoresistor | 10 mm left of the button centre. Ø3 hole, LDR pocket for a 5 mm head behind it |
 | D1 mini | Top right, mounted **flipped**: ESP-12F, micro-USB and reset button face the back plate, USB still through the right wall. PCB 8 mm off the back plate on three corner supports (none at the reset-button notch). The reset button sits in the board's notch on the top edge, under a 5.5 × 2.4 mm slot in the top wall: press it with a toothpick or paper clip |

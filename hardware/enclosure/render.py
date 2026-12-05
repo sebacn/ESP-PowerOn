@@ -48,9 +48,14 @@ BOX_LO = (g.X_OUT0, 0, g.Z_OUT0)
 BOX_HI = (g.X_OUT1, g.DEPTH + g.LID_T, g.Z_OUT1)
 print("meshing for renders...")
 M = {}
-M["base"] = mesh(base_fn(False), BOX_LO, BOX_HI, 0.35)
-M["base_laptop"] = mesh(base_fn(True), BOX_LO, (g.X_OUT1, g.FOOT_LEN, g.Z_OUT1), 0.35)
-M["lid"] = mesh(lambda X, Y, Z: g.boxes_in(X, Y, Z, g.lid_boxes()) & ~g.boxes_in(X, Y, Z, g.lid_cuts()), BOX_LO, BOX_HI, 0.35)
+def rounded(fn, spec):
+    return lambda X, Y, Z: fn(X, Y, Z) & g.round_mask(X, Y, Z, spec)
+
+
+M["base"] = mesh(rounded(base_fn(False), g.base_round_spec(False)), BOX_LO, BOX_HI, 0.3)
+M["base_laptop"] = mesh(rounded(base_fn(True), g.base_round_spec(True)), BOX_LO, (g.X_OUT1, g.FOOT_LEN, g.Z_OUT1), 0.3)
+M["lid"] = mesh(rounded(lambda X, Y, Z: g.boxes_in(X, Y, Z, g.lid_boxes()) & ~g.boxes_in(X, Y, Z, g.lid_cuts()),
+                        g.lid_round_spec()), BOX_LO, BOX_HI, 0.3)
 M["servo"] = mesh(g.servo_model, (g.X_A1, g.SV_Y0, g.TAB_Z0), (g.X_SV_BOTTOM, g.SV_Y1, g.TAB_Z1), 0.4)
 M["d1"] = mesh(g.d1_model, (g.D1_X0, g.D1_PCB_Y - 3, g.D1_Z0), (g.D1_X1 + 0.5, g.D1_PCB_Y + 4.5, g.D1_Z1), 0.3)
 R = max(g.A_REACH, g.R_TIP) + 3
@@ -86,6 +91,9 @@ def lims_of(t, pad=1):
 
 
 # ---------------- parts sheet ----------------
+# printed sizes from the exact box geometry (the voxel render meshes are a little fuzzy)
+_bb = lambda bs: np.ptp(np.array([[b[0], b[2], b[4]] for b in bs] + [[b[1], b[3], b[5]] for b in bs]), 0)
+EXACT = {"base": _bb(g.base_boxes(False)[0]), "base_laptop": _bb(g.base_boxes(True)[0]), "lid": _bb(g.lid_boxes())}
 fig = plt.figure(figsize=(13, 8.5), dpi=130)
 items = [("1  Base, panel (open front shown)", M["base"], "base", (22, 70)),
          ("1  Base, laptop (desk foot)", M["base_laptop"], "base", (25, 60)),
@@ -97,7 +105,7 @@ for i, (tt, t, c, v) in enumerate(items):
     ax = fig.add_subplot(2, 3, i + 1, projection="3d")
     t = solo(t)
     draw3d(ax, [(t, COL[c], 1.0)], lims_of(t), v, tt)
-    sz = np.ptp(t.reshape(-1, 3), 0)
+    sz = EXACT[("base", "base_laptop", "lid")[i]] if i < 3 else np.ptp(t.reshape(-1, 3), 0)
     ax.text2D(0.5, 0.02, f"{sz[0]:.1f} x {sz[1]:.1f} x {sz[2]:.1f} mm", transform=ax.transAxes, ha="center", fontsize=9, color="0.3")
 plt.tight_layout(); plt.savefig(os.path.join(IMG, "render_parts.png")); plt.close()
 
